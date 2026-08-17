@@ -174,10 +174,10 @@ def send_email_notification(cn_name, ticker, quarter, report_path, logger):
       - 3x retry with 10s backoff
       - 30s connection timeout
     """
-    sender = os.environ.get('EMAIL_SENDER', 'REDACTED_EMAIL')
+    sender = os.environ.get('EMAIL_SENDER', '')
     password = os.environ.get('EMAIL_PASSWORD', '')
     # 默认发给自己（可用逗号分隔多个邮箱）
-    receiver = os.environ.get('EMAIL_RECEIVERS', 'REDACTED_EMAIL,REDACTED_EMAIL')
+    receiver = os.environ.get('EMAIL_RECEIVERS', '')
     
     if not password:
         logger.warning("  [Email] 缺少 EMAIL_PASSWORD 环境变量，跳过发送邮件。")
@@ -461,7 +461,7 @@ def run_scheduler(dry_run=False, force_ticker=None):
 
     now = datetime.now()
     date_str = now.strftime('%Y-%m-%d %H:%M')
-    output_base = settings.get('output_base_dir', '/Users/winnie/clauderesult')
+    output_base = settings.get('output_base_dir', os.path.join(os.path.expanduser('~'), 'clauderesult'))
 
     logger.info('=' * 65)
     logger.info(f'📅 Earnings Scheduler — {date_str}')

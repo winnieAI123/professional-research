@@ -22,7 +22,7 @@ You是一位资深金融科技行业分析师。请以分析师视角撰写研�
 """
 
 def main():
-    output_dir = "D:/clauderesult/claude0317"
+    output_dir = os.path.join(os.path.expanduser("~"), "clauderesult", "claude0317")
 
     # 第3-4章数据
     chapter3_4_data = """

@@ -6,7 +6,7 @@ Collects arXiv papers + AI lab blog posts, filters by research focus areas,
 generates Chinese summaries, and produces a formatted Word report.
 
 Usage:
-    python run_paper_briefing.py --output D:/clauderesult/claude0318/
+    python run_paper_briefing.py --output [OUTPUT_DIR]/
     python run_paper_briefing.py  # Uses default output dir
 
 Takes ~3-5 minutes total. Outputs:
@@ -355,7 +355,7 @@ def run_pipeline(output_dir: str = None):
     today = datetime.now().strftime("%Y%m%d")
 
     if output_dir is None:
-        output_dir = os.path.join("D:/clauderesult", f"claude{today[4:]}")
+        output_dir = os.path.join(os.path.expanduser("~"), "clauderesult", f"claude{today[4:]}")
     os.makedirs(output_dir, exist_ok=True)
 
     print("=" * 60)

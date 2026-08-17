@@ -348,6 +348,7 @@ def discover_latest_quarter(ticker, company_name):
         wrapped = [{
             '__ec_pro': True,
             'ec_id': it['id'],
+            'quarter': it['quarter'],
             'attributes': {'title': it['title'], 'publishOn': it['date']},
         } for it in ec_items]
         print(f"  [Step 0] Target quarter: {target_quarter}, EC Pro transcript: yes")
@@ -586,6 +587,7 @@ def fetch_transcript(ticker, target_quarter='', sa_items=None):
             ec_items = [{
                 '__ec_pro': True,
                 'ec_id': it['id'],
+                'quarter': it['quarter'],
                 'attributes': {'title': it['title'], 'publishOn': it['date']},
             } for it in raw]
 
@@ -593,7 +595,8 @@ def fetch_transcript(ticker, target_quarter='', sa_items=None):
         target_item = None
         if target_quarter:
             for it in ec_items:
-                if _quarter_matches(it['attributes'].get('title', ''), target_quarter):
+                if (it.get('quarter') == target_quarter
+                        or _quarter_matches(it['attributes'].get('title', ''), target_quarter)):
                     target_item = it
                     break
             if not target_item:
@@ -607,7 +610,7 @@ def fetch_transcript(ticker, target_quarter='', sa_items=None):
             title = target_item['attributes'].get('title', '')
             date = target_item['attributes'].get('publishOn', '')
             qm = re.search(r'Q(\d)\s+(\d{4})', title)
-            quarter = f"Q{qm.group(1)} {qm.group(2)}" if qm else target_quarter
+            quarter = target_item.get('quarter') or (f"Q{qm.group(1)} {qm.group(2)}" if qm else target_quarter)
             print(f"    [EC Pro] Fetching transcript id={ec_id} for {quarter}...")
             text = _fetch_ec_pro_content(ec_id)
             if text and len(text) >= 5000:

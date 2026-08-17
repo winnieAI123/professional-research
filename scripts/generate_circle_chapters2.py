@@ -21,7 +21,7 @@ STYLE_INSTRUCTION = """
 """
 
 def main():
-    output_dir = "D:/clauderesult/claude0317"
+    output_dir = os.path.join(os.path.expanduser("~"), "clauderesult", "claude0317")
 
     # 读取数据文件
     with open("data/circle_chapter7_12_data.txt", "r", encoding="utf-8") as f:

@@ -100,28 +100,28 @@ Phase 3: 拼接 + Word 输出
 
 ## Pipeline: Software Product Research
 
-### Analysis Framework (15 Dimensions)
+### Analysis Framework（核心要点速览 + 关键事件时间线 + 八章 + 可选模块）
 
 Generate search queries targeting each dimension:
 
-#### 基础九维度
-1. **Product Positioning**: `"[app name]" "what is" OR "product" core users scenario`
-2. **Core Product Loop**: `"[app name]" features functionality "how it works"`
-3. **Hook Mechanism**: `"[app name]" engagement addiction retention habit`
-4. **Growth**: `"[app name]" user growth DAU MAU download "app store"`
-5. **Retention**: `"[app name]" retention churn "user engagement" community`
-6. **Monetization**: `"[app name]" revenue business model pricing subscription`
-7. **Metrics**: `"[app name]" MAU DAU revenue ARR growth rate`
-8. **Moat**: `"[app name]" competitive advantage moat network effect`
-9. **Insight**: `"[app name]" future risk opportunity analysis`
+#### 前置（无编号）
+- **核心要点速览**: 最后写，综合全文提炼 3-6 条一句话判断，每条含关键数据点
+- **关键事件时间线**: `"[app name]" launch update timeline history`；`"[产品名]" 上线 改版 调价 时间线`
 
-#### 深度分析六维度（必填）
-10. **Marketing Strategy**: `"[app name]" marketing campaign strategy CAC "customer acquisition cost"`
-11. **Product Innovation**: `"[app name]" new features update "product update" changelog`
-12. **User Insights**: `"[app name]" user reviews complaints feedback "app store review"`
-13. **Monetization Deep Dive**: `"[app name]" subscription pricing "ad revenue" paywall`
-14. **Industry Dynamics**: `"[app name]" funding investment "series A/B/C" valuation`
-15. **Risk & Opportunity**: `"[app name]" privacy security regulation risk opportunity`
+#### 正文八章
+1. **产品定位与使用方式**: `"[app name]" "what is" OR "product" core users scenario`；`"[产品名]" 定位 用户 场景`
+2. **产品设计亮点**: `"[app name]" design philosophy unique features changelog`；`"[产品名]" 设计 差异化 亮点`
+3. **动态数据**: `"[app name]" MAU DAU retention growth 2025`；`site:questmobile.com.cn "[产品名]"`
+4. **商业模式与定价**: `"[app name]" revenue business model pricing subscription`；`"[产品名]" 盈利 商业模式 定价 涨价`
+5. **营销投放**: `"[app name]" marketing campaign strategy CAC "customer acquisition cost"`；`"[产品名]" 营销 投放 获客成本`
+6. **用户洞察**: `"[app name]" user reviews complaints feedback "app store review"`；`"[产品名]" 用户评价 口碑 吐槽`
+7. **护城河与竞争格局**: `"[app name]" competitive advantage moat network effect`；`"[产品名]" 竞争壁垒 竞品`
+8. **最终判断**: 最后写，综合前七章，不额外搜索
+
+#### 可选模块（仅消费级流量产品触发；AI Agent / 生产力工具 / 企业级软件跳过）
+- **A. 上瘾机制（Hook）**: `"[app name]" engagement retention habit hook`；`"[产品名]" 用户粘性 打开频次`
+- **B. 增长机制**: `"[app name]" user growth DAU MAU download "app store"`；`"[产品名]" 用户增长 获客 裂变`
+- **C. 留存机制**: `"[app name]" retention churn "user engagement" community`；`"[产品名]" 留存率 用户流失`
 
 ### 执行顺序
 
@@ -130,27 +130,29 @@ Generate search queries targeting each dimension:
 
 ```
 Phase 1: 模板解析
-  ├── 读取 templates/product_research_software.md（15 章）
+  ├── 读取 templates/product_research_software.md（分析型模板）
   ├── 读取本文件的搜索关键词模板
-  └── 识别产品类型 → 确定搜索策略
+  └── 识别产品类型 → 决定是否触发可选模块（消费级流量产品触发 A/B/C）
 
 Phase 2: 逐章数据采集（参照 skill.md 搜索策略表）
-  ├── 基础九维度（1-9）：产品定位 → 护城河
-  └── 深度六维度（10-15）：营销策略 → 风险与机会
+  ├── 前置：关键事件时间线
+  ├── 正文八章：产品定位与使用方式 → 最终判断
+  └── 可选模块 A/B/C（按产品类型）
 
 Phase 2.5: Gap Analysis（检查数据完整性，必要时补充搜索）
 
-Phase 3: 逐章报告生成（15 次独立 LLM 调用 + 写作风格指令）
-  └── 第 9 章（最终判断）最后写，综合前 14 章
+Phase 3: 逐章报告生成（每章一次独立 Write + 写作风格指令）
+  └── 核心要点速览与最终判断最后写，综合其余章节
 
 Phase 4: 拼接 + Word 输出
   └── save_report() → MD + DOCX
 ```
 
 **关键规则**：
-- 15 章 = 15 次独立 LLM 调用，绝不合并
+- 每章 1 次独立 Write，绝不合并
 - 每次调用附带 skill.md 中的"软件产品写作风格指令"
-- 禁止跳过任何章节。数据不可得标注"未找到相关公开数据（截至搜索日期）"
+- 消费级流量产品（社交/游戏/内容/工具 App）必填可选模块 A/B/C；AI Agent / 生产力工具 / 企业级软件跳过
+- 禁止跳过任何章节。数据不可得按 Rule 3A 处理：回到官方原文与相邻期间搜索、计算可推导值、改用有决策价值的替代指标；发行人确实不披露时，写清已核查哪些材料、可用哪个邻近指标替代、分析局限是什么
 
 ### 推荐数据源
 

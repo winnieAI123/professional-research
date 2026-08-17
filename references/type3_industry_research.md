@@ -8,6 +8,7 @@ Two-part industry research: Commercial (always) + Technical (when user mentions 
 |-------|------|-----------|
 | **Commercial Only** | Consumer/traditional industries (smart glasses, fintech, retail) | `industry_research_commercial.md` |
 | **Commercial + Technical** | User mentions: 技术路线, 架构, 论文, algorithm, technical comparison | Both `industry_research_commercial.md` AND `industry_research_technical.md` |
+| **Retail / Channel Format (渠道业态)** | 用户研究零售/消费渠道业态（量贩零食、新鲜零食、硬折扣、仓储会员店、社区团购等），核心是"业态升级/多业态对比/UE 模型/存量分流" | `industry_research_retail.md` |
 
 ## Part 1: Commercial Research Pipeline
 

@@ -16,7 +16,15 @@ A template-driven, multi-source research framework that produces institutional-g
 > After assembling the full Markdown report, you MUST call `save_report()` or `md_to_word.py` to produce the Word document. This is NOT optional. Do NOT ask the user whether they want a Word version — they always do.
 
 > **Rule 3: No confirmation needed between phases.**
-> Phase 1 (data collection) → Phase 2 (chapter writing) → Phase 3 (Word output) should flow continuously without any user interaction. If you encounter errors, handle them silently (retry, fallback, or mark as "数据未找到") and keep going.
+> Phase 1 (data collection) → Phase 2 (chapter writing) → Phase 3 (Word output) should flow continuously without any user interaction. If you encounter errors, retry, change source, or use an authorized fallback and keep going. **Do not turn a collection failure into a report placeholder.**
+
+> **Rule 3A: Verification is the work; placeholders are not a result.**
+> For any field the template or user asks the researcher to examine, bare labels such as “未核实”“不适用”“未找到”“未取得”“未公开”“未披露”“无法核实”“N/A” are forbidden in the final report. A missing script field means **continue the investigation**, not stop:
+> 1. Return to the official filing / press release / transcript and search the full text manually.
+> 2. Search the adjacent period, investor relations materials, regulator filings, consensus aggregators, and authoritative secondary sources; recompute derivable values.
+> 3. If the requested metric is economically meaningless (for example P/E for a loss-making company), replace it with a decision-useful metric such as P/S, EV/S, cash runway, or FCF yield. Never write “不适用” and move on.
+> 4. If the issuer truly does not disclose the requested dimension, do not leave a placeholder cell. Either omit the irrelevant row or write a concrete finding that states **which primary materials were checked, what nearby disclosed metric can substitute, and what analytical limitation remains**. Example: “The filing and earnings call provide no geographic revenue split; the filing only reports long-lived assets by location, so these figures cannot be used as regional revenue.”
+> 5. Before delivery, scan the complete Markdown for the forbidden bare labels above. Every hit must be resolved by more research, a useful substitute metric, or a concrete disclosure-boundary sentence; only normal prose with a different meaning may remain.
 
 > **Rule 4: Report content goes to FILES, not chat.**
 > Do NOT print the full report text in the chat window. Write each chapter's output to a file (or accumulate in memory), then assemble into a final `.md` file and convert to `.docx`. The user should receive **files**, not walls of Markdown text in the conversation.
@@ -226,43 +234,31 @@ When user submits a research request, classify into one of 7 types using this de
 
 **🚨 MANDATORY: Software Sub-type — Agent-Driven 逐章写作工作流**
 
-> **NEVER** batch all 15 chapters into one Write call or one script call for Software product research.
-> 15 章共享 token 预算 = 每章内容被压缩 = 扁平 bullet list 泛滥。Software research **MUST** use the per-chapter Write workflow below.
+> **NEVER** batch all chapters into one Write call or one script call for Software product research.
+> 所有章节共享 token 预算 = 每章内容被压缩 = 扁平 bullet list 泛滥。Software research **MUST** use the per-chapter Write workflow below.
 
 **Phase 1: 模板解析与产品定位**
 
-1. 读取 `templates/product_research_software.md` — 15 章模板
+1. 读取 `templates/product_research_software.md` — 分析型模板（核心要点速览 + 关键事件时间线 + 八章正文 + 可选模块）
 2. 读取 `references/type1_product_research.md` — 获取搜索关键词模板
-3. 识别产品类型（社交 / AI / 工具 / 内容 / 游戏）→ 影响搜索策略
+3. 识别产品类型（社交 / AI / 工具 / 内容 / 游戏）→ 决定是否触发可选模块（消费级流量产品必填 Hook/增长/留存；AI Agent / 生产力工具 / 企业级软件跳过，其内容已融入正文一至三章）
 
 **Phase 2: 逐章数据采集**
 
 按以下搜索策略表，对每章生成针对性 query 并收集数据：
 
-> **基础九维度（1-9）：**
-
 | 章节 | 搜索重点 | 示例 query | 搜索深度 |
 |------|---------|-----------|----------|
-| 1. 产品定位 | 产品简介、核心用户、场景 | `"[product]" "what is" core users scenario`, `"[产品]" 定位 用户 场景` | 轻（1-2组） |
-| 2. 核心玩法 | 核心功能、产品循环 | `"[product]" features functionality "how it works"`, `"[产品]" 核心功能 使用流程` | 中（2-3组） |
-| 3. 上瘾机制 | 用户粘性、Hook 模型 | `"[product]" engagement retention habit hook`, `"[产品]" 用户粘性 打开频次` | 轻（1-2组） |
-| 4. 增长机制 | 获客渠道、裂变传播 | `"[product]" user growth download "app store"`, `"[产品]" 用户增长 获客 裂变` | 中（2-3组） |
-| 5. 留存机制 | 留存数据、社区运营 | `"[product]" retention churn community`, `"[产品]" 留存率 用户流失` | 中（2-3组） |
-| 6. 商业模式 | 收入来源、定价策略 | `"[product]" revenue business model pricing subscription`, `"[产品]" 盈利 商业模式` | 中（2-3组） |
-| 7. 关键指标 | MAU/DAU/ARR/留存率 | `"[product]" MAU DAU revenue growth rate 2025`, `site:questmobile.com.cn "[产品]"` | 中（2-3组） |
-| 8. 护城河 | 竞争壁垒、网络效应 | `"[product]" competitive advantage moat network effect`, `"[产品]" 竞争壁垒` | 轻-中（1-2组） |
-| 9. 最终判断 | 最后写，无需搜索 | — | 无 |
-
-> **深度分析六维度（10-15）— 必须全部覆盖：**
-
-| 章节 | 搜索重点 | 示例 query | 搜索深度 |
-|------|---------|-----------|----------|
-| **10. 营销策略** | 营销案例、CAC、渠道 | `"[product]" marketing campaign strategy CAC`, `"[产品]" 营销 投放 获客成本` | **中-重（3-4组）** |
-| **11. 产品创新** | 功能更新、差异化玩法 | `"[product]" new features update changelog`, `"[产品]" 功能更新 创新 差异化` | **重（3-5组）** |
-| **12. 用户洞察** | 用户评论、留存驱动 | `"[product]" user reviews feedback "app store review"`, `"[产品]" 用户评价 口碑 吐槽` | **中-重（2-3组）** |
-| 13. 商业化深度 | 付费墙、广告、生态 | `"[product]" subscription pricing paywall "ad revenue"`, `"[产品]" 付费 订阅 广告` | 中（2-3组） |
-| 14. 行业动态 | 融资、合作、政策 | `"[product]" funding investment valuation`, `site:itjuzi.com "[产品]"` | 中（2-3组） |
-| 15. 风险与机会 | 监管、竞争、市场机会 | `"[product]" privacy regulation risk opportunity`, `"[产品]" 风险 监管` | 轻-中（1-2组） |
+| 关键事件时间线 | 上线/改版/调价/融资/出海/政策 | `"[product]" launch update timeline history`, `"[产品]" 上线 改版 时间线` | 轻（1-2组） |
+| 一、产品定位与使用方式 | 产品简介、核心用户、场景、产品循环 | `"[product]" "what is" core users scenario`, `"[产品]" 定位 用户 场景` | 轻（1-2组） |
+| **二、产品设计亮点** | 设计哲学、差异化设计、更新日志 | `"[product]" design philosophy unique features changelog`, `"[产品]" 设计 差异化 亮点` | **重（3-5组）** |
+| 三、动态数据 | MAU/DAU/留存/使用深度/榜单 | `"[product]" MAU DAU retention growth 2025`, `site:questmobile.com.cn "[产品]"` | 中-重（2-3组） |
+| 四、商业模式与定价 | 收入来源、定价策略、涨价反应 | `"[product]" revenue business model pricing subscription`, `"[产品]" 盈利 商业模式 定价 涨价` | 中-重（2-3组） |
+| 五、营销投放 | 营销案例、CAC、渠道 | `"[product]" marketing campaign strategy CAC`, `"[产品]" 营销 投放 获客成本` | 中-重（3-4组） |
+| **六、用户洞察** | 用户评论、口碑、留存驱动 | `"[product]" user reviews feedback "app store review"`, `"[产品]" 用户评价 口碑 吐槽` | **中-重（2-3组）** |
+| 七、护城河与竞争格局 | 竞争壁垒、竞品动态、融资 | `"[product]" competitive advantage moat network effect`, `"[产品]" 竞争壁垒 竞品` | 中（2-3组） |
+| 八、最终判断 | 最后写，无需搜索 | — | 无 |
+| 可选A/B/C（仅消费级流量产品触发） | Hook: 用户粘性；增长: 获客裂变；留存: 社区留存 | Hook: `"[product]" engagement retention habit hook`；增长: `"[product]" user growth download`；留存: `"[product]" retention churn community` | 轻-中（1-2组） |
 
 每章数据收集规则：
 1. **Search**: 英文 + 中文各 1-2 条 query
@@ -270,19 +266,19 @@ When user submits a research request, classify into one of 7 types using this de
 3. **Extract**: 自己阅读全文，提取具体数字/事实 + 来源 URL
 4. **Move on**: 有数据 OR 确认不可得后才移下一章
 
-> **第 11 章（产品创新）通常是最重的**，需要搜产品更新日志、媒体评测、竞品对比。**第 12 章（用户洞察）** 需要搜 App Store 评论和社交媒体反馈。
+> **第二章（产品设计亮点）通常是最重的**，需要搜产品更新日志、媒体评测、竞品对比。**第六章（用户洞察）** 需要搜 App Store 评论和社交媒体反馈。两个无编号前置（核心要点速览、关键事件时间线）最后写，综合各章提炼。
 
 **Phase 2.5: Gap Analysis & Supplementary Search**
 
-> 15 章数据收集完成后，检查完整性：
+> 全部章节数据收集完成后，检查完整性：
 >
-> 1. **对照模板**：检查每章关键字段（MAU/DAU、营收、留存率、CAC、核心功能清单、竞品列表等）是否已有数据
+> 1. **对照模板**：检查每章关键字段（MAU/DAU、留存率、使用深度、定价体系、竞品列表、CAC 等）是否已有数据
 > 2. **判断缺失严重性**：
 >    - 缺失 ≥3 个关键字段 → 做 1-2 轮补充搜索
 >    - 缺失 <3 个 → 直接进 Phase 3
 > 3. **补充搜索最多 2 轮**，不要无限重试
 
-**Phase 3: Per-Chapter Report Generation（15 次独立 LLM 调用）**
+**Phase 3: Per-Chapter Report Generation（每章一次独立 Write）**
 
 For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_XX.md`**（不要用 LLM 脚本生成）。每次撰写必须遵守以下写作风格指令：
 
@@ -295,18 +291,18 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 > 3. **关键发现开头**：每章第一段用 `>` 引用块写 1-2 句核心发现。
 > 4. **禁止扁平 bullet list**：如需列举，必须用加粗分类标题分组，每组前有说明性文字。
 > 5. **有限加粗**：关键数字和结论可加粗，每段最多 1-2 处。
-> 6. **Hook / 增长 / 留存分析要有框架感**：用 Nir Eyal Hook 模型（触发→行动→奖励→投入）或 AARRR 等框架组织分析，不要散点罗列。
+> 6. **可选框架模块按产品类型触发**：消费级流量产品（社交/游戏/内容/工具 App）用 Hook 模型（触发→行动→奖励→投入）或 AARRR 等框架组织分析；AI Agent / 生产力工具 / 企业级软件跳过框架模块，相关判断融入正文（粘性在动态数据、留存驱动在用户洞察、获客在营销投放），避免框架套话。
 > 7. **用户洞察要引原话**：App Store/社媒评论直接引用用户原话增强可信度。
 > 8. **商业模式要算账**：付费率 × ARPU × MAU = 营收估算，不要只列定价。
 > 9. **竞品对比要有洞察**：不要做功能对比表就完事，分析差异化定位和护城河。
 > 10. **禁止空洞措辞**：不要"前景广阔"、"潜力巨大"，所有判断有数据支撑。
 > 11. **自然引用来源**：如"据 QuestMobile 数据"、"App Store 用户评论显示"。
 
-> **15 次写入，1 章 1 次 Write。第 9 章（最终判断）最后写**，综合前 14 章提炼。
+> **每章 1 次 Write，绝不合并。核心要点速览与最终判断最后写**，综合其余章节提炼。可选模块按产品类型触发（消费级流量产品必填，AI Agent / 生产力工具 / 企业级软件跳过）。
 
 **Phase 4: Assembly & Word Output (MANDATORY)**
 
-按模板顺序（1→2→…→15→数据来源→附录）合并所有章节 →
+按模板顺序（核心要点速览 → 关键事件时间线 → 一 → 二 → 三 → 四 → 五 → 六 → 七 → 八 → 可选模块(如触发) → 数据来源与口径说明 → 附录）合并所有章节 →
 调用 `save_report()` 输出 MD + Word。
 
 > 🛑 **This phase is NOT optional.** MUST produce both `.md` and `.docx`.
@@ -339,7 +335,12 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
    - Tech: `templates/company_research_tech.md` — 7 chapters + 核心判断
    - Finance: `templates/company_research_finance.md` — 12 chapters
 2. Read `references/type2_company_research.md` — 获取写作风格总则（Phase 3 每次 LLM 调用必须附带）
-3. 判断公司是否上市 → 如果是，Phase 2 中的第四章必须调用 `collect_financials.py`
+3. 判断公司是否上市 → 如果是，Phase 2 中的第四章必须调用 `collect_financials.py`，并在「核心判断」之前生成「关键数据速览」块（仅上市触发，含点睛标题 + 财务速览表，不含评级/目标价/估值倍数）
+4. 判断公司类型，决定触发哪些可选条件块（模板里标注"可选"的块；未触发的块跳过，不写入报告）：
+   - **供需平衡量化测算**：公司属周期/硬件/制造/半导体/存储/面板/大宗商品型 → 第五章触发。Phase 2 第五章搜索需补"行业 demand CAGR""产能 supply CAGR""供需缺口"类 query
+   - **制裁与供应链中断情景化**：公司属硬科技/半导体/被制裁主体/关键进口依赖 → 第六章触发。Phase 2 第六章搜索需补"国产化率""实体清单""设备/材料国产替代"类 query
+   - **客户结构**：公司属 B2B 且有客户披露 → 第四章触发。Phase 2 第四章搜索需补"主要客户""客户集中度""分销渠道占比"类 query
+   关键数字查不到时（供需的两个 CAGR、制裁的产能占比、客户的集中度），该块整体跳过，不乱填不硬凑。
 
 **Phase 2: Per-Chapter Data Collection**
 
@@ -408,9 +409,9 @@ For EACH chapter, generate targeted queries and collect data.参考下表确定�
 > 1. **对照模板**：读取模板中每个章节的关键字段（如“营收”“用户量”“融资历史”“产品线”“竞品”等），检查哪些已有数据、哪些缺失
 > 2. **判断缺失严重性**：
 >    - 缺失 ≥3 个关键字段 → 做 1-2 轮补充搜索（用 web search MCP 或 tavily）
->    - 缺失 <3 个关键字段 → 直接进 Phase 3，在报告中标注“截至研究日期，未公开披露”
+>    - 缺失 <3 个关键字段 → 仍对每个缺口执行 Rule 3A，不因数量少而跳过验证
 > 3. **补充搜索策略**：针对缺失字段生成定向 query（如缺融资数据 → `site:crunchbase.com “[company]”`，缺用户量 → `“[company]” MAU users 2025`）
-> 4. **不要过度搜索**：补充搜索最多 2 轮，每轮 2-3 条 query。真找不到就接受数据缺失，不要无限重试
+> 4. **结束条件**：找到可引用事实、算出可推导值、找到有决策价值的替代指标，或形成 Rule 3A 所定义的具体披露边界；未达到其一不得进入写作
 
 **Phase 3: Per-Chapter Report Generation（写作风格是关键！）**
 
@@ -420,7 +421,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
   - **Finance 公司**：使用下方的"金融公司写作风格指令"
 - The specific chapter's template section (including the `<!-- 写作指引 -->` comments)
 - ALL data points you collected for that chapter（直接读，不需要打包给 LLM）
-- 反编造规则：没数据 = "截至研究日期，该数据尚未公开披露"（但不要因为个别数据缺失就停止分析）
+- 反编造规则：缺数据时执行 Rule 3A；最终写具体调查结论、替代指标或披露边界，不用裸占位词，也不编造
 - 关键数据必须自然引用来源（如"据管理层在2025科技日披露"）。**所有 URL 和详细出处只写在报告最末尾的"数据来源"章节，不要在每章末尾写"### 数据来源"小节**
 
 > **金融公司写作风格指令（Finance 公司每章撰写必须遵守）：**
@@ -450,7 +451,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 **Phase 4: Assembly & Word Output (MANDATORY — DO NOT SKIP)**
 
 按最终报告顺序合并所有章节：
-- Tech: 核心判断 → 一 → 二 → 三 → 四 → 五 → 六 → 七 → 数据来源
+- Tech: [关键数据速览，仅上市] → 核心判断 → 一 → 二 → 三 → 四 → 五 → 六 → 七 → 数据来源
 - Finance: 一 → 二 → … → 十二 → 数据来源
 
 Call `save_report()` from `generate_report.py` for MD + Word.
@@ -464,6 +465,7 @@ Call `save_report()` from `generate_report.py` for MD + Word.
 **Sub-types**:
 - **Commercial only**: Consumer/traditional industries (smart glasses, fintech, etc.) → use template `templates/industry_research_commercial.md`
 - **Commercial + Technical**: User mentions technical routes/architecture/papers → ALSO use template `templates/industry_research_technical.md` and search arXiv
+- **Retail / Channel Format (渠道业态)**: 用户研究零售/消费渠道业态（量贩零食、新鲜零食、硬折扣、仓储会员店、社区团购等），核心诉求是"业态升级逻辑 / 多业态对比 / UE 模型 / 存量分流" → 使用模板 `templates/industry_research_retail.md`（5 章：业态全景定位 / 竞争格局 / 替代与分流 / 模式对比与格局预判 / 风险因素）
 **Data sources**: Web search, Tavily, arXiv (for technical part)
 **Read**: `references/type3_industry_research.md`
 
@@ -518,16 +520,16 @@ For EACH chapter, generate 2-4 targeted queries (English + Chinese) and collect 
 > 1. **对照模板**：检查每章的关键字段（市场规模、竞品名单、价值链数据、政策文件、技术路线等）是否已有数据
 > 2. **判断缺失严重性**：
 >    - 缺失 ≥3 个关键字段 → 做 1-2 轮补充搜索（web search MCP 或 tavily）
->    - 缺失 <3 个 → 直接进 Phase 3，在报告中标注“未找到相关数据（截至搜索日期）”
-> 3. **补充搜索策略**：针对缺失字段生成定向 query，最多 2 轮，每轮 2-3 条
-> 4. **不要无限重试**：真找不到就接受数据缺失
+>    - 缺失 <3 个 → 仍对每个缺口执行 Rule 3A，不因数量少而跳过验证
+> 3. **补充搜索策略**：针对缺失字段生成定向 query，并优先回到官方/原始材料、相邻期间和权威行业源
+> 4. **结束条件**：找到事实、可推导值、替代指标或具体披露边界后才进入写作
 
 **Phase 3: Per-Chapter Report Generation**
 
 For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_XX.md`**（不要调 LLM 脚本）。每次撰写综合以下要素：
 - 该章的模板 section（包含表格结构和占位符）
 - 该章收集到的所有数据（直接读，不需要打包给 LLM）
-- 反编造规则：没数据 = "截至研究日期，该信息尚未公开披露"
+- 反编造规则：缺数据时执行 Rule 3A；最终写具体调查结论、替代指标或披露边界，不用裸占位词，也不编造
 - 关键数据必须自然引用来源（如"据 Grand View Research 预测"），所有 URL 汇总到末尾数据来源部分
 
 > **NEVER generate the entire report in one Write call.** One Write per chapter ensures each chapter gets full context.
@@ -571,11 +573,11 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 
 > ⛔ **Twitter 和 Substack 没有 MCP 工具替代品！** 你不能用 `tavily-search` 或 `google-search` MCP 替代。必须运行以下 Python 脚本。Web 搜索可以用 MCP 工具或脚本，但 Twitter 和 Substack 只能用脚本。
 
-所有脚本调用的工作目录：`C:/Users/wangtian/.claude/skills/professional-research`
+所有脚本调用的工作目录：`<SKILL_DIR>`
 
 **Source 1: Twitter/X KOL 观点** ← 最重要的数据源，不可跳过
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python -c "
+cd "<SKILL_DIR>" && python -c "
 import sys, json
 sys.path.insert(0, 'scripts')
 from collect_twitter import search_kol_tweets, search_topic_tweets
@@ -608,7 +610,7 @@ print(f'Saved {len(all_tweets)} tweets to data/twitter_data.json')
 
 **Source 2: Substack 深度文章** ← 不可跳过
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python -c "
+cd "<SKILL_DIR>" && python -c "
 import sys, json
 sys.path.insert(0, 'scripts')
 from collect_substack import search_substack, get_full_articles
@@ -627,7 +629,7 @@ print(f'Saved to data/substack_data.json')
 **Source 3: Web 搜索**
 可以用 Tavily MCP 工具，也可以用脚本：
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python -c "
+cd "<SKILL_DIR>" && python -c "
 import sys, json
 sys.path.insert(0, 'scripts')
 from collect_search import multi_query_search, tavily_extract
@@ -652,7 +654,7 @@ print(f'Saved {len(results)} results + {len(full_content)} full texts')
 
 **Source 4: arXiv（可选，仅当话题涉及技术范式变化时）**
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python -c "
+cd "<SKILL_DIR>" && python -c "
 import sys, json
 sys.path.insert(0, 'scripts')
 from collect_arxiv import fetch_and_analyze_papers
@@ -676,8 +678,8 @@ print(f'Saved {len(papers)} papers')
 > **步骤 B: 字段完整性检查**
 > 对照模板 8 章的关键字段（关键玩家、KOL 观点分布、争议焦点、时间线预判、竞争格局等），检查哪些已有数据、哪些薄弱：
 > - 缺失 ≥3 个关键字段 → 用 web search MCP 或 tavily 做 1-2 轮补充搜索
-> - 缺失 <3 个 → 直接进 Phase 3，报告中标注“本次数据中未发现相关信息”
-> - 补充搜索最多 2 轮，每轮 2-3 条 query，不要无限重试
+> - 缺失 <3 个 → 仍对每个缺口执行 Rule 3A，不因数量少而跳过验证
+> - 只有找到事实、替代指标或形成具体的样本/披露边界后，才进入 Phase 3
 
 **Phase 3: Per-Chapter Report Generation**
 
@@ -726,7 +728,7 @@ print(f'Saved {len(papers)} papers')
 
 **🛑 执行方式：只需跑一条命令（需要 GEMINI_API_KEY）**
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/run_paper_briefing.py --output "[输出目录]"
+cd "<SKILL_DIR>" && python scripts/run_paper_briefing.py --output "[输出目录]"
 ```
 脚本自动完成：RSS收集 → 关键词匹配 → flash精筛 → pro摘要 → JSON → Word (.docx)
 - ❌ **禁止写 inline Python**（筛选/摘要/组装都在脚本里）
@@ -786,7 +788,7 @@ cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/ru
 从用户输入提取：公司名列表、查询内容、时间范围。然后运行：
 
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/collect_financial_deep.py --companies "公司1,公司2" --query "用户的查询内容" --years N --output "D:/clauderesult/claudeMMDD/"
+cd "<SKILL_DIR>" && python scripts/collect_financial_deep.py --companies "公司1,公司2" --query "用户的查询内容" --years N --output "[OUTPUT_DIR]/claudeMMDD/"
 ```
 
 > 脚本自动完成全部流程：公司识别 → 数据源路由（SEC/PDF/Web/东财） → 年报数据提取 → SEC 公司自动追加最近 5 个季度（10-Q/6-K） → 最新年份缺失自动 Web 补充 → JSON 保存 → **纯数据表格 Word 报告生成**（零 LLM 二次加工）。
@@ -811,6 +813,35 @@ cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/co
 - "[公司名] 最新财报", "earnings update", "post-earnings", "业绩会"
 - Company name + any quarter/fiscal year reference
 **Template**: `templates/earnings_quarterly.md`
+
+**🛑 Type 8B 结构优先级（高于通用股票分析规则）**
+
+季度财报报告的结构按以下优先级执行，低优先级规则不得向高优先级结果擅自增章：
+
+1. 用户在当前任务中的明确要求
+2. `templates/earnings_quarterly.md` 的季度财报结构与条件小节
+3. 本 Skill 的 Type 8B 工作流
+4. 项目或其他 Skill 中的通用股票分析规范
+
+除非用户明确要求，Type 8B **不得自动继承**通用股票分析中的八维度评分、综合评分、买入/持有/卖出建议、12个月目标价或合理价格区间、技术位置、均线分析等内容。市场共识与 Beat/Miss 直接放在“核心 KPI”表内，不另起“市场共识口径核对”；指标定义只在相关指标附近用必要的一两句说明，不另起“口径说明”章节。不得为了显得完整而创造模板没有要求的章节。
+
+**分地区收入是条件小节，不是固定小节。** 只有公司在本季度财报、监管文件或业绩会中明确披露可归属于收入的地区数据时才写。若没有明确披露，整节省略，不写空表、不写“未披露”，也不得用长期资产所在地、数据中心所在地、客户所在地或管理层活动地区代替或推断分地区收入。
+
+**🛑 财报聊天交付的一句话长度硬规则**
+
+- 完成财报后，聊天中的“一句话总结”以 **200 个字符以内（按 Python `len()` 计，含标点和空格）** 为硬上限；这是聊天交付摘要的限制，不影响报告正文。
+- 信息保留顺序：核心业绩与增速 → 市场预期差 → 关键业务驱动 → ARR/backlog 等运营指标 → 全年指引与 CapEx 等约束 → 股价反应及原因链。
+- 超长时优先删除套话、重复主语、次要口径与可从上下文推出的连接词；不要先删掉解释股价反应的关键数字。
+- 交付前必须实际计算字符数，不凭目测。当前校准样例的目标长度为 200 个字符。
+
+**🛑 Executive Summary 与封面硬规则（用户最新裁决）**
+
+1. 封面元信息只保留一行：`**报告期**: FYXXXX QX ｜ YYYY年M月至M月`。禁止再放“数据来源”“报告生成日期”“分析师”等信息；详细来源统一放报告末尾。
+2. `财务快照` 使用200-300字流畅段落。Markdown 必须直接写 `**▌ 财务快照**` 与 `**▌ Transcript 核心叙事**`，Word 原样转换，保证 MD 与 DOCX 可见结构一致。禁止由转换器暗中补 `▌`，也禁止用 `<w:pBdr>`、形状或绘图对象模拟竖线。
+3. `Transcript 核心叙事` 保持一个连贯段落，但必须使用 `（1）**信号标签**：具体解读；（2）...；（3）...。` 在段内分出三条主线；禁止写成 bullet list。
+4. 三条主线应覆盖管理层最想传达的战略叙事、量化或原话锚点，并在第（3）点纳入值得跟踪的风险或约束；不要重复财务快照。
+5. 报告末尾“数据来源”必须在 Markdown 中使用 `<div class="report-sources" style="font-size:0.78em; line-height:1.35; color:#888888;">...</div>`，禁止用 `>` blockquote；URL 使用灰色 HTML `<a>`。Word 统一渲染为 7.5pt 灰色小字、单倍行距、段后 0pt，禁止左边框、引用卡片和大字号蓝色 URL。若目标 Markdown 平台会剥离 inline HTML/CSS，必须明确说明平台限制，不能声称纯 Markdown 可以控制颜色和字号。
+6. Markdown 的 `---` 只作为结构标记，转 Word 时不得生成形状、横线对象或带边框段落，以避免 Mac Word 出现异常放大的灰色图形。
 
 **🛑🛑🛑 核心原则：脚本先行，三阶段工作流 🛑🛑🛑**
 
@@ -934,12 +965,37 @@ cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/co
 
 ---
 
+**🎙️ 阶段3.7：Q&A完整性审核 checklist（MANDATORY，有完整Transcript时）**
+
+> 🛑 **“核心Q&A”默认指完整覆盖，不是精选3问。** 只要取得完整Transcript，报告必须覆盖Q&A环节中每一段分析师提问与追问；不得因为篇幅、模板示例数量或主观判断而合并、删减。只有用户当次明确要求“精选问答”“只保留最重要问题”时才允许精简。
+
+**覆盖口径：**
+- 按Transcript实际顺序逐段编号 `##### Q1` 至 `##### QN`。同一机构或分析师连续提出两个独立问题时，分别编号；不得合并成一个宽泛问题。
+- 每个Q至少保留：分析师机构、问题摘要、实际回答人、回答要点、信号解读。可以压缩措辞，但不能遗漏问题、追问、关键限定或管理层拒答。
+- Operator提示、致谢和无实质内容的串场不计入Q；分析师的澄清、确认时间表、确认倍数等短追问仍计入Q。
+- 若Transcript不完整或缺少Q&A，必须明确说明来源边界，禁止声称“问答很少”或“已完整覆盖”。
+
+**交付前强制核对：**
+1. 先从Transcript列出全部分析师发言段落，记录机构、分析师、段号及问题数，得到 `N_transcript`。
+2. 统计报告中的Q标题：`grep -cE '^##### Q[0-9]+[：:]' {TICKER}_report.md`，得到 `N_report`。
+3. 必须满足 `N_report = N_transcript`，并逐项核对顺序、机构、回答人和数字。数量不等或存在合并遗漏时，报告不得转Word、不得交付。
+
+**红线：**
+- ❌ 模板只示例3问，就只写3问。
+- ❌ 把同一机构的多个独立问题合并成一问。
+- ❌ 以“篇幅控制”“核心问题”为理由擅自删除追问。
+- ❌ 原文有完整Q&A，却告诉用户“业绩会问答本来就少”。
+
+**案例教训（2026-08-13 Cerebras FY26Q2）**：完整Transcript有6家机构、13段分析师提问与追问，初稿却只保留3组精选问答，造成“原会问答很少”的错误印象。修复后按原顺序恢复13组。为什么重要：Q&A是分析师现场检验指引、合同、产能和竞争假设的主要证据，擅自精简会系统性丢失风险信号。
+
+---
+
 **完整工作流（3 步，按顺序执行）**
 
 **Step 1: 运行脚本（MANDATORY FIRST ACTION）**
 
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/collect_earnings.py --ticker [TICKER] --output "D:/clauderesult/claudeMMDD/"
+cd "<SKILL_DIR>" && python scripts/collect_earnings.py --ticker [TICKER] --output "[OUTPUT_DIR]/claudeMMDD/"
 ```
 
 > ⚠️ `claudeMMDD` 替换为当天日期（如 `claude0319`）。
@@ -963,7 +1019,7 @@ cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/co
 1. **先问用户**：「SA 上 [Q4 2025] 的 Transcript 尚未上线。您手头有业绩会纪要文件吗？如有请提供文件路径，我将用 `--transcript-file` 参数重新运行脚本。」
 2. **如果用户提供了文件**：重新运行脚本：
 ```bash
-python scripts/collect_earnings.py --ticker [TICKER] --transcript-file "用户提供的文件路径" --output "D:/clauderesult/claudeMMDD/"
+python scripts/collect_earnings.py --ticker [TICKER] --transcript-file "用户提供的文件路径" --output "[OUTPUT_DIR]/claudeMMDD/"
 ```
 3. **如果用户没有文件或不想提供**：脚本内置的 Tavily fallback 已自动搜索过。报告会基于 IR 官网 PDF 数据生成，第五章（管理层讨论）标注「Transcript 暂未公开，本章内容基于 IR 新闻稿」。
 
@@ -1029,7 +1085,7 @@ python scripts/collect_earnings.py --ticker [TICKER] --transcript-file "用户�
 | 八 估值 | P/E P/S | yfinance 或 web 有估值 | `"[Company] valuation PE PS ratio peers"` |
 
 > **每个章节单独一次 LLM 调用**。NEVER 把 8 个章节塞进一次 LLM 调用。
-> **如果某章数据搜索后仍不足**：写明"该数据未公开获取"，绝不伪造。
+> **如果某章数据仍不足**：继续执行 Rule 3A 的定向验证；若发行人确实没有提供该维度，改写为有来源范围、有替代指标、有分析边界的具体发现，绝不使用“该数据未公开获取”之类占位句，也绝不伪造。
 
 ---
 
@@ -1076,8 +1132,8 @@ result = subprocess.run(
 
 **Triggers**: "搜搜NAS", "内部资料", "NAS里有没有", "搜一下存储", "查查内部文档"
 **Script**: `scripts/collect_nas.py`
-**NAS Path**: `\\NASONE\Data\wechat_info_diary2` (QNAP NAS)
-**Index**: `D:\nas_search_index\` (本地 whoosh 全文索引，秒级搜索)
+**NAS Path**: 通过环境变量 `NAS_PATH` 指定（默认 `~/NAS/wechat_info_diary2`，QNAP NAS 挂载点）
+**Index**: `~/nas_search_index/` (本地 whoosh 全文索引，秒级搜索)
 
 **Agent 工作流：**
 
@@ -1194,7 +1250,7 @@ Standardize collected data into uniform fields per type (defined in each referen
 
 ### Step 6: Quality Check
 - Verify data sources are authoritative
-- For numbers/statistics: max 3 search attempts. If not found after 3 tries, mark as "未找到相关公开数据（截至搜索日期）"
+- For numbers/statistics: do not use a fixed retry count as permission to stop. Follow Rule 3A until you find an authoritative fact, compute a derivable value, choose a decision-useful substitute, or establish a concrete disclosure boundary.
 - For policy documents: MUST find original text or authoritative source before citing
 - **ABSOLUTELY NO FABRICATION** of data, quotes, case studies, or sources
 
@@ -1204,7 +1260,7 @@ Standardize collected data into uniform fields per type (defined in each referen
 
 每章独立一次 Write，写入 `chapter_XX.md`，最后拼接为完整报告。这种方式保证：
 - 逐章生成（一章一次 Write，避免 token 预算共享导致内容被压缩）
-- Agent 严格遵守反编造规则（没数据就标注"截至研究日期未公开披露"，绝不编造）
+- Agent 严格遵守反编造规则（缺数据就执行 Rule 3A，写具体调查结论、替代指标或披露边界，绝不编造或留裸占位词）
 - 每个数据点必须标注来源
 - 缺失数据如实标注，不留 placeholder
 
@@ -1245,7 +1301,7 @@ save_report(md_content=report_text, topic="Topic_Name")
 
 **运行命令：**
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/collect_hot_take.py --topic "[事件关键词]" --output "D:/clauderesult/claudeMMDD/"
+cd "<SKILL_DIR>" && python scripts/collect_hot_take.py --topic "[事件关键词]" --output "[OUTPUT_DIR]/claudeMMDD/"
 ```
 
 可选参数：
@@ -1270,7 +1326,7 @@ cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/co
    - 商业数据：标注来源URL或机构名（如 "来源: Fortune Business Insights"）
    - 论文数据：标注论文标题和具体 Table/Figure（如 "来源: MetaWorld-X, Table 2"）
    - 推文观点：标注@用户名和推文链接
-3. **Data Not Found Rule**: 搜索3次仍找不到的数据，必须如实标注"未找到相关公开数据（截至搜索日期）"，绝不可推测填充
+3. **No Placeholder Rule**: 对模板或用户要求考察的字段，搜索失败不是结论。必须按 Rule 3A 回到官方原文、补查相邻期间和权威来源、计算可推导值或改用有决策价值的替代指标。最终报告禁止用“未核实 / 不适用 / 未找到 / 未取得 / 未公开 / 未披露 / 无法核实 / N/A”作为裸占位；发行人确实没有提供时，写清已核查材料、相邻披露和分析边界，或删除不相关字段，绝不可推测填充。
 4. **Full-Text Before Analysis**: arXiv论文必须下载PDF提取全文后再分析，禁止仅凭摘要推断实验结果
 5. **Policy Originals**: Policy research MUST locate original government documents, not just news reports
 6. **Overseas Data**: First identify the authoritative source (which regulator/agency), THEN search that source
@@ -1294,7 +1350,7 @@ cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/co
 
 ## Output
 
-All reports are saved to user's workspace directory (`D:\clauderesult\claudeMMDD\`):
+All reports are saved to user's workspace directory (`[OUTPUT_DIR]/claudeMMDD/`):
 - `{topic}_report.md` — Markdown version
 - `{topic}_report.docx` — Word version (auto-converted)
 
@@ -1378,4 +1434,3 @@ run.element.rPr.rFonts.set(qn('w:eastAsia'), '宋体')
 | `google-genai` | Gemini LLM API | `llm_client.py`（Type 5/6/9/10 端到端脚本用） | **可选**（仅 Type 5/6/9/10 需要） |
 | `matplotlib` | 图表生成 | 报告图表 | 可选 |
 | `pandas` | 数据处理 | 财务数据分析 | 可选 |
-

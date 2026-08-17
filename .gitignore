@@ -10,3 +10,9 @@ data/
 # Scheduler logs and state
 *.log
 config/earnings_state.json
+
+# Local machine files (never share)
+.claude/settings.local.json
+config/*.plist
+config/earnings_watchlist.json
+*.bak*

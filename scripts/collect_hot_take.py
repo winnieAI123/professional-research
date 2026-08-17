@@ -4,7 +4,7 @@ Collects opinions from Twitter + Web about a breaking event,
 synthesizes them via LLM, and outputs Markdown + Word report.
 
 Usage:
-    python scripts/collect_hot_take.py --topic "Sora关停" --output "D:/clauderesult/claude0326/"
+    python scripts/collect_hot_take.py --topic "Sora关停" --output "[OUTPUT_DIR]/"
 """
 
 import os

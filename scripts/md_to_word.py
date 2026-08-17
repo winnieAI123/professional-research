@@ -60,7 +60,7 @@ def set_font(run, size=None, bold=False, color=None, italic=False):
     run.element.rPr.rFonts.set(qn('w:eastAsia'), FONT_CONFIG['chinese'])
 
 
-def add_hyperlink(paragraph, text, url, color=None):
+def add_hyperlink(paragraph, text, url, color=None, size=None, underline=True):
     """Add a real hyperlink to a Word paragraph.
     
     python-docx doesn't natively support hyperlinks, so we use OOXML directly.
@@ -75,10 +75,12 @@ def add_hyperlink(paragraph, text, url, color=None):
     # Apply font settings
     rPr = run_elem.find(qn('w:rPr'))
     rFonts = parse_xml(f'<w:rFonts {nsdecls("w")} w:ascii="{FONT_CONFIG["english"]}" w:eastAsia="{FONT_CONFIG["chinese"]}" w:hAnsi="{FONT_CONFIG["english"]}"/>')
-    sz = parse_xml(f'<w:sz {nsdecls("w")} w:val="{FONT_CONFIG["body_size"] * 2}"/>')
+    font_size = size or FONT_CONFIG['body_size']
+    sz = parse_xml(f'<w:sz {nsdecls("w")} w:val="{int(round(font_size * 2))}"/>')
     link_color = color or RGBColor(0x05, 0x63, 0xC1)
     color_elem = parse_xml(f'<w:color {nsdecls("w")} w:val="{link_color}"/>')
-    u_elem = parse_xml(f'<w:u {nsdecls("w")} w:val="single"/>')
+    u_value = 'single' if underline else 'none'
+    u_elem = parse_xml(f'<w:u {nsdecls("w")} w:val="{u_value}"/>')
     rPr.append(rFonts)
     rPr.append(sz)
     rPr.append(color_elem)
@@ -86,6 +88,24 @@ def add_hyperlink(paragraph, text, url, color=None):
     
     hyperlink.append(run_elem)
     paragraph._p.append(hyperlink)
+
+
+def add_compact_source_text(paragraph, text):
+    """Render source text as compact gray copy, including bare URLs."""
+    source_color = RGBColor(0x88, 0x88, 0x88)
+    source_size = 7.5
+    url_pattern = re.compile(r'(https?://\S+)')
+    for part in url_pattern.split(clean_markdown_syntax(text)):
+        if not part:
+            continue
+        if url_pattern.fullmatch(part):
+            add_hyperlink(
+                paragraph, part, part, color=source_color,
+                size=source_size, underline=False
+            )
+        else:
+            run = paragraph.add_run(part)
+            set_font(run, size=source_size, color=source_color)
 
 
 def add_rich_text(paragraph, text, size=None, default_bold=False, default_color=None, default_italic=False):
@@ -144,6 +164,8 @@ def clean_markdown_syntax(text):
     text = re.sub(r'~~([^~]+)~~', r'\1', text)
     # HTML line breaks
     text = text.replace('<br>', '\n').replace('<br/>', '\n').replace('<br />', '\n')
+    # Styling-only HTML used by Markdown source footers
+    text = re.sub(r'</?(?:div|span|small|a)\b[^>]*>', '', text, flags=re.IGNORECASE)
     return text.strip()
 
 
@@ -465,6 +487,21 @@ def parse_markdown(content):
                 elements.append(('table', table_data))
             continue
 
+        # Compact source footer for Markdown renderers that allow inline HTML
+        if re.match(r'^<div\b[^>]*class=["\'][^"\']*report-sources', line.strip(), re.IGNORECASE):
+            source_items = []
+            i += 1
+            while i < len(lines) and not re.match(r'^\s*</div>\s*$', lines[i], re.IGNORECASE):
+                item = re.sub(r'<br\s*/?>\s*$', '', lines[i].strip(), flags=re.IGNORECASE)
+                item = clean_markdown_syntax(item)
+                if item:
+                    source_items.append(item)
+                i += 1
+            if i < len(lines):
+                i += 1
+            elements.append(('source_list', source_items))
+            continue
+
         # Blockquote
         if line.strip().startswith('>'):
             quote_lines = []
@@ -584,14 +621,36 @@ def build_document(elements):
                 p = doc.add_paragraph(style='List Number')
                 add_rich_text(p, item)
 
+        elif elem_type == 'source_list':
+            for item in elem[1]:
+                p = doc.add_paragraph()
+                p.paragraph_format.left_indent = Inches(0)
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.line_spacing = 1.0
+                add_compact_source_text(p, item)
+
         elif elem_type == 'blockquote':
+            is_source = bool(re.match(r'^(?:数据)?来源[：:]|^\d+\.\s+', elem[1]))
             p = doc.add_paragraph()
-            p.paragraph_format.left_indent = Inches(0.5)
-            add_rich_text(p, elem[1], default_color=RGBColor(0x55, 0x55, 0x55), default_italic=True)
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(0 if is_source else 3)
+            p.paragraph_format.line_spacing = 1.0
+            if is_source:
+                # Sources are annotations, not visual quote cards: no indent or border.
+                p.paragraph_format.left_indent = Inches(0)
+                add_compact_source_text(p, elem[1])
+            else:
+                p.paragraph_format.left_indent = Inches(0.15)
+                add_rich_text(
+                    p, elem[1], size=Pt(9.5),
+                    default_color=RGBColor(0x66, 0x66, 0x66)
+                )
 
         elif elem_type == 'hr':
-            # Add a blank line as separator
-            doc.add_paragraph()
+            # Do not emit a Word object or bordered paragraph. On Mac Word,
+            # horizontal-rule artifacts can expand into a large gray shape.
+            pass
 
     return doc
 

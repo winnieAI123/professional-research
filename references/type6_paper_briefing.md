@@ -5,10 +5,10 @@
 **Agent 只需要运行一条命令：**
 
 ```bash
-cd "C:/Users/wangtian/.claude/skills/professional-research" && python scripts/run_paper_briefing.py --output "[用户指定的输出目录]"
+cd "<SKILL_DIR>" && python scripts/run_paper_briefing.py --output "[用户指定的输出目录]"
 ```
 
-如果用户没指定输出目录，脚本会自动使用 `D:/clauderesult/claudeMMDD/`。
+如果用户没指定输出目录，脚本会自动使用 `[OUTPUT_DIR]/claudeMMDD/`。
 
 脚本自动完成全部 7 步：
 1. fetch_arxiv_rss() → 收集 arXiv 论文
