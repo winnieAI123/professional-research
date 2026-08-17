@@ -8,6 +8,7 @@ Detailed guide for conducting company research. Covers Tech companies (Part 1) a
 |----------|-----------------|----------|
 | **Tech Company** | AI, SaaS, 互联网, 硬件, 软件, 芯片, cloud | `company_research_tech.md` |
 | **Finance Company** | 银行, 保险, 支付, 牌照, 合规, 信贷, 资管 | `company_research_finance.md` |
+| **Customer Case Study** | 客户案例研究, XX 的客户, 客户采用, 谁在用, 客户怎么用 | `customer_case_study.md` |
 
 ---
 

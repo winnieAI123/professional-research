@@ -1,11 +1,11 @@
 ---
 name: professional-research
-description: Professional industry research system supporting 10 research types - product research, company research, industry panorama, trend analysis, policy research, academic briefing, KOL weekly digest, financial data extraction, LLM leaderboard analysis, and hot take event analysis. Generates standardized high-quality reports using template-driven workflows. Use this skill whenever the user asks about industry research, competitive analysis, company deep dives, trend forecasting, policy tracking, academic paper summaries, KOL opinions, tech leader weekly updates, market analysis, AI model rankings, leaderboard comparison, hot event opinions, or any structured research that requires data collection and report generation. Also triggers on requests mentioning "研究报告", "行业分析", "竞品分析", "公司研究", "趋势研判", "政策追踪", "论文简报", "KOL周报", "大佬推文", "科技领袖", "排行榜", "榜单分析", "模型对比", "arena", "leaderboard", "market research", "industry report", "热点速评", "事件分析", "hot take", "各方观点", "舆论分析", or similar research-oriented phrases.
+description: Professional industry research system supporting 11 research types - product research, company research (including customer case studies), industry panorama (including retail channel formats), trend analysis, policy research, academic briefing, KOL weekly digest, financial data extraction, LLM leaderboard analysis, hot take event analysis, and multi-vendor horizontal insights. Generates standardized high-quality reports using template-driven workflows. Use this skill whenever the user asks about industry research, competitive analysis, company deep dives, trend forecasting, policy tracking, academic paper summaries, KOL opinions, tech leader weekly updates, market analysis, AI model rankings, leaderboard comparison, hot event opinions, or any structured research that requires data collection and report generation. Also triggers on requests mentioning "研究报告", "行业分析", "竞品分析", "公司研究", "趋势研判", "政策追踪", "论文简报", "KOL周报", "大佬推文", "科技领袖", "排行榜", "榜单分析", "模型对比", "arena", "leaderboard", "market research", "industry report", "热点速评", "事件分析", "hot take", "各方观点", "舆论分析", "客户案例研究", "横向洞见", "客户采用", or similar research-oriented phrases.
 ---
 
 # Professional Research Skill
 
-A template-driven, multi-source research framework that produces institutional-grade reports across 10 research types.
+A template-driven, multi-source research framework that produces institutional-grade reports across 11 research types.
 
 ## 🛑 Global Execution Rules (MUST FOLLOW)
 
@@ -82,6 +82,13 @@ A template-driven, multi-source research framework that produces institutional-g
 > - **绝对不要**把多章打包到一个脚本/一次写入中（如把 1-2 章或 3-6 章合并）
 >
 > 原因：多章合并 = 共享 token 预算 = 每章内容被压缩 = 报告质量下降。1 章 1 次 Write 是硬性要求。
+
+> **Rule 9: 客户/采用类研究的通用写作纪律（状态标签、证据边界、已实现/预测分离、资料短注）。**
+> 适用于所有涉及客户案例、采用证据、厂商对比的报告（Type 2 客户案例子类型、Type 11 横向洞见，以及任何引用客户案例的章节）：
+> 1. **状态标签**：每个客户/案例必须带短状态标签（快速上升/持续扩大/稳步上升/初期扩张/已上线/已迁入/新签待部署/测试中/分期上线/迁移中），证据不足不硬判。
+> 2. **证据边界**：写清每个数字能证明什么、不能证明什么（"不能写成从 X 迁入"、"匿名客户不能映射到具名"、"合并口径不能拆分"、"厂商测算未经客户复算不采用"）。
+> 3. **已实现 vs 目标/预测分离**：客户目标、厂商预测、协议规划单独列出，不混入已实现结果。
+> 4. **资料短注**：每个案例/章节末尾列一手来源（财报/逐字稿/官网/博客/X/Podcast），文末再给总口径说明。
 
 ## Core Mechanism
 
@@ -321,6 +328,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 **Sub-types**:
 - **Tech company**: AI, SaaS, hardware, internet company → read `references/type2_company_research.md`, use template `templates/company_research_tech.md`
 - **Finance company**: Has keywords like 牌照/合规/支付/保险/银行/lending → use template `templates/company_research_finance.md`
+- **Customer case study**: 用户要求研究某公司的客户采用情况（"客户案例研究"、"XX 的客户怎么用/谁在用"）→ use template `templates/customer_case_study.md`（结论/客户主表/按成熟度分组/收入贡献，遵循 Rule 9 证据边界纪律）
 **Data sources**: Web search, Tavily, **`collect_financials.py`** (MUST for listed companies)
 
 **🚨 MANDATORY: Agent-Driven Chapter-by-Chapter Workflow**
@@ -334,6 +342,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 1. Read the appropriate template:
    - Tech: `templates/company_research_tech.md` — 7 chapters + 核心判断
    - Finance: `templates/company_research_finance.md` — 12 chapters
+   - Customer case study: `templates/customer_case_study.md` — 结论 + 客户主表 + 成熟度分组 + 收入贡献
 2. Read `references/type2_company_research.md` — 获取写作风格总则（Phase 3 每次 LLM 调用必须附带）
 3. 判断公司是否上市 → 如果是，Phase 2 中的第四章必须调用 `collect_financials.py`，并在「核心判断」之前生成「关键数据速览」块（仅上市触发，含点睛标题 + 财务速览表，不含评级/目标价/估值倍数）
 4. 判断公司类型，决定触发哪些可选条件块（模板里标注"可选"的块；未触发的块跳过，不写入报告）：
@@ -1317,6 +1326,37 @@ cd "<SKILL_DIR>" && python scripts/collect_hot_take.py --topic "[事件关键词
 
 **脚本完成后**：读取 `.md` 报告呈现给用户。
 
+### Type 11: Multi-Vendor Horizontal Insights (多主体横向洞见)
+**Triggers**: "横向对比", "多主体", "几家公司的客户", "客户采用", "谁在买", "为什么选它", "multi-vendor", "cross-vendor", "客户案例对比"
+**Template**: `templates/multi_vendor_insights.md`
+**Read**: `references/type11_multi_vendor_insights.md`
+
+> **与相邻类型的边界**：Type 3 行业研究研究行业本身（市场/竞争/趋势/风险）；Type 8A 只做财务数字提取；本类型以"客户采用证据"为原料，产出"谁在买、谁拍板、为什么选、价值如何"的横向洞见，适合研究 N 家厂商/平台及其具名客户的季度/年度对比。
+
+**工作流（Agent 逐章撰写，每章一次 Write）：**
+
+**Phase 1: 确定主体与期间**
+1. 确定主体名单（N 家厂商/平台）与覆盖期间（如 FY2026 Q2）
+2. 读取 `references/type11_multi_vendor_insights.md` 获取采集与写作规范
+
+**Phase 2: 数据收集**
+1. 每个主体：财报/新闻稿/客户案例页面/业绩会逐字稿
+2. 汇总具名客户案例（客户名 + 工作流 + 规模 + 状态标签）
+3. 决策者信息（谁拍板：创始人/CTO/业务负责人/一线）
+4. 选择标准信息（比较过谁 / 排除谁 / 为什么选它）
+5. 量化结果（逐条标口径：厂商案例/客户确认/合并口径/匿名）
+6. 财务数据（收入/增速/RPO/集中度/毛利）
+
+**Phase 3: 逐章撰写**
+按模板顺序每章一次 Write（摘要最后写，综合各章）：
+1. 摘要（3-6 条可独立验证洞见，每条 = 数据 + 判断 + 口径）
+2. 为什么买、为什么选它（案例总表 / 决策者 / 选择标准三表）
+3. 签约后创造了什么价值（已实现 vs 目标预测分离，遵循 Rule 9）
+4. 收入贡献（财务对照 / 集中度 / 跨主体客户配置）
+
+**Phase 4: 拼接 + Word 输出**
+按模板顺序合并 → `save_report()` 输出 MD + Word。
+
 ---
 
 ## Quality Red Lines
@@ -1337,8 +1377,8 @@ cd "<SKILL_DIR>" && python scripts/collect_hot_take.py --topic "[事件关键词
 | Type | Reference Guide | Template(s) | Data Sources | Special Config |
 |------|----------------|-------------|--------------|----------------|
 | 1. Product | `references/type1_product_research.md` | `product_research_{hardware,software,service}.md` | Web, Tavily | — |
-| 2. Company | `references/type2_company_research.md` | `company_research_{tech,finance}.md` | Web, Tavily | — |
-| 3. Industry | `references/type3_industry_research.md` | `industry_research_{commercial,technical}.md` | Web, Tavily, arXiv | — |
+| 2. Company | `references/type2_company_research.md` | `company_research_{tech,finance}.md`, `customer_case_study.md` | Web, Tavily | — |
+| 3. Industry | `references/type3_industry_research.md` | `industry_research_{commercial,technical,retail}.md` | Web, Tavily, arXiv | — |
 | 4. Trend | `references/type4_trend_analysis.md` | `trend_analysis.md` | Web, Tavily, X, Substack | `config/kols.json` |
 | 5. Policy | `references/type5_policy_research.md` | `policy_research_{domestic,overseas}.md` | Web, Tavily (site:) | `config/policy_sources.json` |
 | 6. Academic | `references/type6_paper_briefing.md` | `paper_briefing.md` | arXiv RSS, Blog RSS | `config/blog_feeds.json` |
@@ -1347,6 +1387,7 @@ cd "<SKILL_DIR>" && python scripts/collect_hot_take.py --topic "[事件关键词
 | 8B. Earnings | `references/type8_financial_data.md` | `earnings_quarterly.md` | Transcript, Press, SEC | `collect_earnings.py` (data) |
 | 9. Leaderboard | `references/type9_leaderboard.md` | `leaderboard_analysis.md` | LMArena, ArtificialAnalysis | `run_leaderboard.py` |
 | 10. Hot Take | — | `hot_take.md` | Twitter/X, Tavily Web | `collect_hot_take.py` |
+| 11. Multi-Vendor | `references/type11_multi_vendor_insights.md` | `multi_vendor_insights.md` | Web, Tavily, 财报/逐字稿 | — |
 
 ## Output
 
