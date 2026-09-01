@@ -34,6 +34,23 @@ For each company name in user query:
 
 **No hardcoded company config** — works for any company the user names.
 
+## HK-listed: Euroland IR 直连（港股公告 PDF 直取）
+
+许多港股公司官网 IR 页由 Euroland 建站，"公告及通函"区块实为 iframe，背后是统一 API + CDN，可用 `scripts/fetch_euroland_ir.py` 直取业绩公告 PDF（无需浏览器/登录）：
+
+```bash
+# 最新业绩公告（中期/年度），隔天即可拉到（发布当晚入 API）
+python3 scripts/fetch_euroland_ir.py --company hk-2513 --results          # 下载最新业绩公告PDF
+python3 scripts/fetch_euroland_ir.py --company hk-2513 --results --list   # 只看业绩类公告列表
+python3 scripts/fetch_euroland_ir.py --company hk-2513 --list             # 最近全部公告
+```
+
+- **适用判断**：公司官网 IR 页 View Source 搜 `euroland`，iframe URL 里 `companycode=HK-XXXX` 即 `--company` 参数（如智谱 hk-2513）
+- **--results 过滤**：按标题 `INTERIM RESULTS / ANNUAL RESULTS / FINAL RESULTS` 精准命中业绩公告，跳过月报表、翌日披露等噪音
+- 已知坑（脚本已内置处理）：API 的 `lang` 必须 `en`；日期 `DD/MM/YYYY`；该域名掐 Python urllib TLS 指纹，必须走 curl 子进程；同一公告可能多附件（繁/简体）且 atID 相邻，API 只关联第一个
+- 业绩会**逐字稿**不在 IR 站（Euroland 无 transcript 模块）：港股业绩会通常走 Zoom + 进门财经直播，逐字稿来源依次为 IR 会后邮件（注册参会者）、进门财经 App 回放、富途牛牛个股页业绩会栏目、媒体速记稿
+- HKEXnews 披露易仍是公告的权威兜底源（见 `reference_hkexnews_pr_fetch` 通道），Euroland 通道的优势是官方 IR 结构化列表 + 直链附件，过滤业绩公告更方便
+
 ## Data Coverage
 
 ### Annual Data
