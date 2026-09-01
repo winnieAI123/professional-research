@@ -643,7 +643,7 @@ def build_document(elements):
             else:
                 p.paragraph_format.left_indent = Inches(0.15)
                 add_rich_text(
-                    p, elem[1], size=Pt(9.5),
+                    p, elem[1], size=9.5,
                     default_color=RGBColor(0x66, 0x66, 0x66)
                 )
 

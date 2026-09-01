@@ -26,6 +26,13 @@ A template-driven, multi-source research framework that produces institutional-g
 > 4. If the issuer truly does not disclose the requested dimension, do not leave a placeholder cell. Either omit the irrelevant row or write a concrete finding that states **which primary materials were checked, what nearby disclosed metric can substitute, and what analytical limitation remains**. Example: “The filing and earnings call provide no geographic revenue split; the filing only reports long-lived assets by location, so these figures cannot be used as regional revenue.”
 > 5. Before delivery, scan the complete Markdown for the forbidden bare labels above. Every hit must be resolved by more research, a useful substitute metric, or a concrete disclosure-boundary sentence; only normal prose with a different meaning may remain.
 
+> **Rule 3B: Search-First, Write-Second（搜索先于写作，事实禁止凭记忆生成）。**
+> 1. 每个章节在 Write 之前必须完成该章搜索 → 2-3 条最相关结果全文提取 → 数据点提取（含来源 URL 与数据日期）。禁止"先写再补搜"或"边写边编"。
+> 2. 报告中的每个核心事实（数字、日期、人名、产品参数、客户名、融资额、估值、市场份额）必须能在正文或文末「数据来源」找到对应出处。禁止用模型内部知识直接生成事实性内容；模型知识只允许用于分析框架、结构组织、行业背景常识（且需标注为判断而非事实）。
+> 3. 写不出处的事实 = 删除；关键字段搜不到走 Rule 3A（替代指标或披露边界句），禁止用"据我了解""众所周知""通常来说"等无据措辞兜底。
+> 4. 实时性：所有关键数据必须标注数据时点（YYYY年M月）；与研究报告日期差距过大（一般超过 6 个月）且涉及时效性强的数据（价格、估值、融资、业绩、份额）时必须补搜最新，或明确标注"该数据为 YYYY年M月口径"。
+> 5. 违规后果：Precheck 发现无来源事实 / 无据断言 / 数据时点缺失 → 返回 Phase 2 补搜，禁止直接转 Word。
+
 > **Rule 4: Report content goes to FILES, not chat.**
 > Do NOT print the full report text in the chat window. Write each chapter's output to a file (or accumulate in memory), then assemble into a final `.md` file and convert to `.docx`. The user should receive **files**, not walls of Markdown text in the conversation.
 
@@ -326,7 +333,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 > Type 2 = **单家公司全方位深度研究**（7-12 章叙述性报告）
 > Type 8A = **一家或多家公司的精确财务数字提取**（数据表格 + 趋势分析）
 **Sub-types**:
-- **Tech company**: AI, SaaS, hardware, internet company → read `references/type2_company_research.md`, use template `templates/company_research_tech.md`
+- **Tech company**: AI, SaaS, hardware, internet company → read `references/type2_company_research.md`, use template `templates/company_research_tech.md`（AI 初创/推理基础设施等未上市高融资公司：额外触发模板可选第五章「融资与估值信号」和第三、四、六章里的 AI 基础设施专项块；写作前先通读 `references/type2_ai_infra_case_fireworks_baseten.md` 真实案例）
 - **Finance company**: Has keywords like 牌照/合规/支付/保险/银行/lending → use template `templates/company_research_finance.md`
 - **Customer case study**: 用户要求研究某公司的客户采用情况（"客户案例研究"、"XX 的客户怎么用/谁在用"）→ use template `templates/customer_case_study.md`（结论/客户主表/按成熟度分组/收入贡献，遵循 Rule 9 证据边界纪律）
 **Data sources**: Web search, Tavily, **`collect_financials.py`** (MUST for listed companies)
@@ -340,7 +347,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 **Phase 1: Template Parsing & Scope Decision**
 
 1. Read the appropriate template:
-   - Tech: `templates/company_research_tech.md` — 7 chapters + 核心判断
+   - Tech: `templates/company_research_tech.md` — 8 chapters（第五章「融资与估值」仅未上市触发）+ 核心判断
    - Finance: `templates/company_research_finance.md` — 12 chapters
    - Customer case study: `templates/customer_case_study.md` — 结论 + 客户主表 + 成熟度分组 + 收入贡献
 2. Read `references/type2_company_research.md` — 获取写作风格总则（Phase 3 每次 LLM 调用必须附带）
@@ -349,13 +356,15 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
    - **供需平衡量化测算**：公司属周期/硬件/制造/半导体/存储/面板/大宗商品型 → 第五章触发。Phase 2 第五章搜索需补"行业 demand CAGR""产能 supply CAGR""供需缺口"类 query
    - **制裁与供应链中断情景化**：公司属硬科技/半导体/被制裁主体/关键进口依赖 → 第六章触发。Phase 2 第六章搜索需补"国产化率""实体清单""设备/材料国产替代"类 query
    - **客户结构**：公司属 B2B 且有客户披露 → 第四章触发。Phase 2 第四章搜索需补"主要客户""客户集中度""分销渠道占比"类 query
+   - **融资与估值信号**：公司未上市且一级市场融资活跃（AI 初创、高融资 SaaS/硬件）→ 第五章触发。Phase 2 第五章搜索需补"融资轮次/估值/ARR 乘数/投资人阵营"类 query；已上市公司整章删除
+   - **AI 基础设施专项**：公司属推理云/模型平台/算力服务/agent 基础设施 → 第三、四、六章触发专项块（技术路线判断、GPU 供给策略、收入结构质量、客户分层与 multi-vendor、云厂商竞合）
    关键数字查不到时（供需的两个 CAGR、制裁的产能占比、客户的集中度），该块整体跳过，不乱填不硬凑。
 
 **Phase 2: Per-Chapter Data Collection**
 
 For EACH chapter, generate targeted queries and collect data.参考下表确定每章的搜索策略和搜索深度：
 
-> **Tech 公司搜索策略（7 章）：**
+> **Tech 公司搜索策略（8 章，第五章仅未上市触发）：**
 
 | 章节 | 搜索重点 | 示例 query | 搜索深度 |
 |------|---------|-----------|----------|
@@ -363,9 +372,10 @@ For EACH chapter, generate targeted queries and collect data.参考下表确定�
 | 二、核心团队与组织能力 | 核心人物背景、团队变动、组织架构 | `"[company]" CEO founder CTO management`, `"[CEO名]" 背景 经历` | 轻-中（2组query） |
 | 三、产品与技术分析 | 产品矩阵、技术架构、供应链、技术壁垒 | `"[company]" products technology architecture`, `"[公司]" 产品 技术路线`, `site:arxiv.org "[company]"` | **重（4-6组query）** |
 | 四、商业模式与财务表现 | 收入结构、定价、盈利、现金流 | `"[company]" revenue business model pricing`, `"[公司]" 营收 盈利`; **上市公司另加** `collect_financials.py` | 中-重（2-3组query + 财务脚本） |
-| 五、行业格局与竞争分析 | 市场规模、竞品对比、行业趋势 | `"[industry]" market size competitors`, `site:crunchbase.com "[competitor]"` | **重（3-4组query + 逐竞品搜索）** |
-| 六、风险与挑战 | 经营/竞争/监管/执行风险 | `"[company]" risks challenges regulatory`, `"[公司]" 风险 挑战` | 轻-中（1-2组query） |
-| 七、前瞻与展望 | 战略规划、里程碑、管理层指引 | `"[company]" outlook strategy roadmap 2025 2026`, `"[公司]" 规划 展望` | 轻（1-2组query） |
+| 五、融资与估值信号 | 轮次、估值轨迹、隐含 ARR 乘数、投资人阵营、融资密度 | `"[company]" funding valuation ARR`, `site:crunchbase.com "[company]"`, `"[company]" revenue ARR growth`, `"[company]" gross margin investors` | 中-重（3-4组query；未上市触发） |
+| 六、行业格局与竞争分析 | 市场规模、竞品对比、行业趋势、云厂商竞合 | `"[industry]" market size competitors`, `site:crunchbase.com "[competitor]"` | **重（3-4组query + 逐竞品搜索）** |
+| 七、风险与挑战 | 经营/竞争/监管/执行风险 | `"[company]" risks challenges regulatory`, `"[公司]" 风险 挑战` | 轻-中（1-2组query） |
+| 八、前瞻与展望 | 战略规划、里程碑、管理层指引 | `"[company]" outlook strategy roadmap 2025 2026`, `"[公司]" 规划 展望` | 轻（1-2组query） |
 
 > **Finance 公司搜索策略（12 章）：**
 
@@ -407,6 +417,7 @@ For EACH chapter, generate targeted queries and collect data.参考下表确定�
   # Or: python scripts/collect_financials.py --company "昆仑万维" --output data/fin.json
   ```
   Web 搜索无法替代这个脚本的精度。**DO NOT skip this for listed companies.**
+- **未上市 AI/基础设施公司**：ARR/融资/估值类数据多用一级市场披露渠道（公司官方公告、CEO 公开表态、TechCrunch/Bloomberg/The Information 等媒体引述、Sacra/Crunchbase/PitchBook），搜索 `"[company]" ARR`、`"[company]" funding round valuation`、`"[company]" revenue growth`；媒体报道引述必须记录时点，估值乘数计算必须注明所用 ARR 的时点与来源
 - **有 Crunchbase/PitchBook 条目**：`site:crunchbase.com "[company]"` 获取融资历史
 - **有学术论文的技术公司**：搜索 `site:arxiv.org "[company]"` 或 Google Scholar
 - **中国公司**：优先使用中文 query，补充英文获取国际视角
@@ -449,7 +460,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 > 10. **有限加粗**：允许对关键数字和结论性判断加粗（如"TPV 达到 **28 亿美元**"），每段最多 1-2 处，禁止整行加粗。
 > 11. **禁止扁平 bullet list**：绝对不要输出一长串同级缩进的无分组列表。如果需要罗列信息，必须：(a) 用加粗分类标题分组（如 **B 端机构用户**、**C 端零售用户**、**开发者生态**），(b) 每组前用 1-2 句话说明这类用户的特征和战略意义，(c) 列表前后必须有分析性段落。一坨扁平 bullet = 不合格。
 
-> **NEVER generate the entire report in one Write call.** Tech = 7 章，Finance = 12 章，每章一次 Write。
+> **NEVER generate the entire report in one Write call.** Tech = 8 章（第五章「融资与估值信号」仅未上市公司触发，已上市不写），Finance = 12 章，每章一次 Write。
 
 > **核心判断 / 成功要素一句话 — 最后写**：所有章节完成后综合提炼。Tech 放报告最前面（核心判断），Finance 放第 1 章（成功要素一句话）。不另外搜索数据。
 
@@ -460,7 +471,7 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 **Phase 4: Assembly & Word Output (MANDATORY — DO NOT SKIP)**
 
 按最终报告顺序合并所有章节：
-- Tech: [关键数据速览，仅上市] → 核心判断 → 一 → 二 → 三 → 四 → 五 → 六 → 七 → 数据来源
+- Tech: [关键数据速览，仅上市] → 核心判断 → 一 → 二 → 三 → 四 → 五（融资与估值，仅未上市触发）→ 六 → 七 → 八 → 数据来源
 - Finance: 一 → 二 → … → 十二 → 数据来源
 
 Call `save_report()` from `generate_report.py` for MD + Word.
