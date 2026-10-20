@@ -1,9 +1,6 @@
 # [研究主题] 趋势研判与机会发现
 
-**研究日期：** [YYYY年M月D日]
-**研究主题：** [主题名称]
-**覆盖数据源：** Twitter/X | Substack | Web Search | arXiv
-**分析师：** [分析师/团队名称]
+<!-- 行文风格：通用铁律见 references/writing_rules.md，每章写前必读；交付前跑 scripts/precheck_style.py 清零 FAIL。来源就地标注，完整 URL 清单进 {报告名}_sources.md 底稿，交付稿不设文末来源章节。 -->
 
 ---
 
@@ -123,20 +120,4 @@
 
 ---
 
-## DATA SOURCES
-
-### Twitter/X
-[搜索关键词（由LLM生成），采集推文数量和筛选标准]
-
-### Substack
-[搜索的文章列表和全文阅读的篇数]
-
-### Web Search
-[搜索关键词和主要来源]
-
-### arXiv
-[搜索关键词和检索到的论文数量]
-
----
-
-**报告完成日期：** [YYYY年M月D日]
+<!-- 来源不进交付稿（references/writing_rules.md D2/D3）：正文就地标注来源主体与时点，如“据易观 6 月底数据”“据公司 2025 年 11 月科技日披露”；完整 URL 清单写进同目录底稿 {报告名}_sources.md。口径与限定条件就近写在相关句子旁，不单开“口径说明”节。 -->

@@ -16,6 +16,7 @@ from difflib import SequenceMatcher
 
 from utils import read_config
 from llm_client import generate_content
+from style_rules import load_style_prompt
 
 # Load config
 _config = None
@@ -492,6 +493,8 @@ def _build_multi_prompt(comparisons: dict, vendor_data: dict,
 
     return f"""你是一位顶级 AI 行业分析师，正在撰写多平台 AI 模型竞争力分析报告。
 以下是来自三个排行榜平台（LMArena、ArtificialAnalysis、SuperCLUE）的跨源对比数据。
+
+{load_style_prompt()}
 
 {data_text}
 

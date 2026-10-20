@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from utils import read_config, get_output_dir
 from collect_search import search_site, tavily_extract, multi_query_search
 from llm_client import generate_content
+from style_rules import load_style_prompt
 
 CACHE_EXPIRY_HOURS = 72  # Auto-skip search if data is less than 72h old
 
@@ -324,6 +325,8 @@ def step5_generate_report_content(
     analyses_text = json.dumps(analyses, ensure_ascii=False, indent=2)
 
     prompt = f"""你是资深政策分析师。请严格根据以下分析数据，生成一份政策月报。
+
+{load_style_prompt()}
 
 ⚠️ 铁律（违反即为失败）:
 1. 所有政策名称、机构、日期必须100%来自下方数据，严禁编造

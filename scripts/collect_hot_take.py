@@ -20,6 +20,7 @@ from collect_twitter import search_topic_tweets
 from collect_search import tavily_search, TavilyQuotaExhausted
 from llm_client import generate_content
 from md_to_word import convert_md_to_word
+from style_rules import load_style_prompt
 
 
 # ============================================================
@@ -163,13 +164,16 @@ def extract_opinions_from_sources(topic: str, tweets: list, web_results: list) -
         web_text += f"Content: {content}\n"
 
     prompt = f"""你是一位资深科技分析师。以下是关于"{topic}"这个热点事件的多方信息来源。
+
+{load_style_prompt()}
+
 请完成以下任务：
 
 1. **事件概要**（event_summary）：用3-5句话简明扼要说清楚发生了什么
 2. **Twitter观点**（twitter_opinions）：翻译每条有价值的推文原文，每条包含：
    - author: 作者名和用户名
    - opinion: 推文原文的中文翻译（完整翻译，不要提炼或缩写，让读者能看出原作者到底说了什么）
-   - engagement: 互动量描述（如"❤️ 1.2K 🔄 300"）
+   - engagement: 互动量描述，纯文本不带符号（如"Likes 1.2K / RT 300"）
    - url: 原始链接
 3. **媒体/博客观点**（web_opinions）：从网页文章中提取核心观点，每条包含：
    - source: 来源名称

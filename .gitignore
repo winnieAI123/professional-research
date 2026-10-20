@@ -16,3 +16,9 @@ config/earnings_state.json
 config/*.plist
 config/earnings_watchlist.json
 *.bak*
+
+# Third-party licensed research (do not redistribute)
+references/cio_surveys/**/*.pdf
+
+# Licensed third-party research (kept local)
+references/cio_surveys/

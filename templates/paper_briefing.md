@@ -1,5 +1,7 @@
 # 学术论文追踪简报 — [YYYY年MM月DD日]
 
+<!-- 行文风格：通用铁律见 references/writing_rules.md，每章写前必读；交付前跑 scripts/precheck_style.py 清零 FAIL。来源就地标注，完整 URL 清单进 {报告名}_sources.md 底稿，交付稿不设文末来源章节。 -->
+
 共 [N] 篇匹配论文 | [M] 个研究方向
 数据来源：arXiv RSS 当日新论文（共 [X] 篇），经关键词预筛选 + LLM 精选
 

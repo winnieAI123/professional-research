@@ -5,19 +5,22 @@ Markdown to Word Converter - Standardized for Professional Research Skill
 Features:
 - Unified fonts: SimSun (Chinese) + Arial (English/Numbers)
 - Automatic Markdown syntax cleaning
-- Styled tables with dark blue headers
+- Plain tables: no header fill, no zebra striping, horizontal rules only (see TABLE_STYLE_PRESETS)
 - Support for headings, tables, lists, paragraphs
 
 Usage:
     python md_to_word.py --input report.md --output report.docx
     python md_to_word.py --input report.md  # Output: report.docx (same dir)
+    python md_to_word.py --input report.md --table-style user-research
 """
 
 import argparse
 import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 
 try:
     from docx import Document
@@ -42,9 +45,41 @@ FONT_CONFIG = {
     'heading2_size': 14,        # 二级标题字号
     'heading3_size': 12,        # 三级标题字号
     'body_size': 11,            # 正文字号
-    'table_header_bg': '1B3A5C', # 表格表头背景色 (深蓝)
-    'table_header_text': RGBColor(255, 255, 255),  # 表格表头文字颜色 (白色)
 }
+
+
+# ============================================================
+# TABLE STYLE PRESETS
+# ============================================================
+# 'report'        — 投资/行业/13F 类研究报告：浅灰表头 + 浅灰横线，无竖线、无斑马纹
+#                    （参考 13F管理人持仓变动与投资动因追踪_v5.docx）
+# 'user-research' — 用户研究报告：无底纹黑线三线表
+#                    （参考 Grok_Bot_社媒使用研究.docx）
+TABLE_STYLE_PRESETS = {
+    'report': {
+        'header_fill': 'F2F2F2',              # 表头底纹（None = 无底纹）
+        'header_text': RGBColor(0x34, 0x49, 0x5E),
+        'border_color': 'D9D9D9',
+        'row_border_width': '4',              # 行间横线粗细（1/8 pt）
+        'header_rule_width': '4',             # 表头下横线粗细
+        'font_size': 10,
+    },
+    'user-research': {
+        'header_fill': None,
+        'header_text': None,                  # 继承正文颜色（黑）
+        'border_color': '000000',
+        'row_border_width': '4',
+        'header_rule_width': '12',            # 表头下与表底粗线
+        'font_size': 11,
+    },
+}
+
+TABLE_STYLE = 'report'   # 默认表格样式
+
+# 列宽按内容分配，见 _column_widths()。
+DXA_PER_UNIT = 100   # 10pt 字号下半个全角字符的宽度
+CELL_PADDING = 160   # 单元格左右内边距合计
+MAX_COL_UNITS = 45   # 分剩余宽度时单列权重的上限，防止一个长单元格吃掉整表
 
 
 def set_font(run, size=None, bold=False, color=None, italic=False):
@@ -70,7 +105,7 @@ def add_hyperlink(paragraph, text, url, color=None, size=None, underline=True):
     
     hyperlink = parse_xml(f'<w:hyperlink {nsdecls("w")} r:id="{r_id}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"></w:hyperlink>')
     
-    run_elem = parse_xml(f'<w:r {nsdecls("w")}><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">{text}</w:t></w:r>')
+    run_elem = parse_xml(f'<w:r {nsdecls("w")}><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">{xml_escape(text)}</w:t></w:r>')
     
     # Apply font settings
     rPr = run_elem.find(qn('w:rPr'))
@@ -150,14 +185,23 @@ def add_rich_text(paragraph, text, size=None, default_bold=False, default_color=
 
 def clean_markdown_syntax(text):
     """Remove all Markdown syntax symbols from text (for non-link content)."""
+    # Code: `text` — 先抽出占位，内容按字面保留。账号名等标识符里的下划线
+    # （如 `money_or_life_x`、`_halaltrader_`）否则会被下面的斜体规则当成
+    # 强调标记吃掉，导致账号名变形、读者按名字搜不到人。
+    spans = []
+
+    def _stash(m):
+        spans.append(m.group(1))
+        return f'\x00{len(spans) - 1}\x00'
+
+    text = re.sub(r'`([^`]+)`', _stash, text)
     # Bold: **text** or __text__
     text = re.sub(r'\*\*([^*]+)\*\*', r'\1', text)
     text = re.sub(r'__([^_]+)__', r'\1', text)
     # Italic: *text* or _text_
     text = re.sub(r'\*([^*]+)\*', r'\1', text)
-    text = re.sub(r'_([^_]+)_', r'\1', text)
-    # Code: `text`
-    text = re.sub(r'`([^`]+)`', r'\1', text)
+    # 词内下划线不算强调（与 CommonMark 一致）：否则 `biotech_fc`、`m0xt_con` 这类账号名会被吃掉下划线
+    text = re.sub(r'(?<![0-9A-Za-z_])_([^_]+)_(?![0-9A-Za-z_])', r'\1', text)
     # Links: [text](url) -> text (url) — preserve URL as text fallback
     text = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', r'\1 (\2)', text)
     # Strikethrough: ~~text~~
@@ -166,6 +210,9 @@ def clean_markdown_syntax(text):
     text = text.replace('<br>', '\n').replace('<br/>', '\n').replace('<br />', '\n')
     # Styling-only HTML used by Markdown source footers
     text = re.sub(r'</?(?:div|span|small|a)\b[^>]*>', '', text, flags=re.IGNORECASE)
+    # 还原代码跨度内容（去掉反引号、按字面保留）
+    if spans:
+        text = re.sub(r'\x00(\d+)\x00', lambda m: spans[int(m.group(1))], text)
     return text.strip()
 
 
@@ -258,6 +305,16 @@ def repair_markdown_tables(content):
     return result
 
 
+def strip_html_comments(content):
+    """去掉 HTML 注释块（含跨行）。
+
+    模板里的写作指引都写成 <!-- ... -->，若被原样带进报告 md，
+    不处理就会变成 Word 里可见的一行原始注释文本。内嵌的
+    <div class="report-sources"> 等是有意渲染的 HTML，不受影响。
+    """
+    return re.sub(r'<!--.*?-->', '', content, flags=re.S)
+
+
 def _has_link_syntax(text):
     """Check if text contains Markdown link syntax [text](url)."""
     return bool(re.search(r'\[([^\]]+)\]\(([^)]+)\)', text))
@@ -305,26 +362,22 @@ def _is_numeric_cell(text):
                 t.endswith('%') or t.endswith('bps'))
 
 
-def _detect_change_color(text):
-    """Return green for positive change, red for negative, None otherwise."""
-    t = text.strip()
-    if re.match(r'^\+\d', t) or re.search(r'增长|增加|上升|提升', t):
-        return RGBColor(0x1A, 0x7A, 0x3A)   # Forest green
-    if re.match(r'^-\d', t) or re.match(r'^\(.*\)$', t) or re.search(r'下降|减少|下滑', t):
-        return RGBColor(0xC0, 0x39, 0x2B)   # Crimson red
-    return None
+def _set_cell_borders(cell, top=None, bottom=None, color='D9D9D9'):
+    """Set horizontal borders of a cell. Width is in eighths of a point;
+    None means no line. Vertical rules are always suppressed."""
+    def line(edge, width):
+        if width is None:
+            return f'<w:{edge} w:val="nil"/>'
+        return f'<w:{edge} w:val="single" w:sz="{width}" w:space="0" w:color="{color}"/>'
 
-
-def _set_cell_borders(cell, color='B0B0B0', width='4'):
-    """Set thin borders on all sides of a cell (width in eighths of a point)."""
     tc = cell._tc
     tcPr = tc.get_or_add_tcPr()
     borders = parse_xml(
         f'<w:tcBorders {nsdecls("w")}>'
-        f'  <w:top w:val="single" w:sz="{width}" w:space="0" w:color="{color}"/>'
-        f'  <w:left w:val="single" w:sz="{width}" w:space="0" w:color="{color}"/>'
-        f'  <w:bottom w:val="single" w:sz="{width}" w:space="0" w:color="{color}"/>'
-        f'  <w:right w:val="single" w:sz="{width}" w:space="0" w:color="{color}"/>'
+        f'  {line("top", top)}'
+        f'  {line("left", None)}'
+        f'  {line("bottom", bottom)}'
+        f'  {line("right", None)}'
         f'</w:tcBorders>'
     )
     tcPr.append(borders)
@@ -345,11 +398,47 @@ def _set_cell_padding(cell, top=40, bottom=40, left=80, right=80):
     tcPr.append(margins)
 
 
-def add_styled_table(doc, data):
-    """Add a premium styled table with dark blue header, alternating rows, and smart formatting."""
+def _display_units(text):
+    """单元格文本的近似渲染宽度，以半角字符为单位（全角按 2 算）。"""
+    text = re.sub(r'\*\*|__|`', '', text)
+    text = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', text)
+    return sum(2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1
+               for ch in text)
+
+
+def _body_width_dxa(doc):
+    """正文净宽（twips），用于按比例给表格列分宽。"""
+    section = doc.sections[0]
+    emu = section.page_width - section.left_margin - section.right_margin
+    return int(round(emu / 914400 * 1440))
+
+
+def _column_widths(rows, num_cols, avail):
+    """按内容分配列宽：单行放得下最长单元格的列按需给宽，放不下的列分掉剩余。"""
+    units = [max(max((_display_units(r[j]) for r in rows if j < len(r)),
+                     default=0), 1) for j in range(num_cols)]
+    need = [u * DXA_PER_UNIT + CELL_PADDING for u in units]
+    even = avail / num_cols
+    widths = [float(n) if n <= even else 0.0 for n in need]
+    rest = [j for j in range(num_cols) if not widths[j]]
+    if not rest:
+        widths[max(range(num_cols), key=lambda j: units[j])] += (
+            avail - sum(widths))
+        return [int(round(w)) for w in widths]
+    total = sum(min(units[j], MAX_COL_UNITS) for j in rest)
+    share = (avail - sum(widths)) / total
+    for j in rest:
+        widths[j] = min(units[j], MAX_COL_UNITS) * share
+    return [int(round(w)) for w in widths]
+
+
+def add_styled_table(doc, data, table_style=None):
+    """Add a plain table: horizontal rules only, no vertical rules, no zebra striping."""
     if not data or not data[0]:
         return None
 
+    preset = TABLE_STYLE_PRESETS[table_style or TABLE_STYLE]
+    last_row = len(data) - 1
     num_cols = len(data[0])
     table = doc.add_table(rows=len(data), cols=num_cols)
     table.style = 'Table Grid'
@@ -374,8 +463,6 @@ def add_styled_table(doc, data):
             if j < num_cols and _is_numeric_cell(cell_text):
                 numeric_cols.add(j)
 
-    ALT_ROW_COLOR = 'F2F4F7'  # Light blue-gray for alternating rows
-
     for i, row_data in enumerate(data):
         for j, cell_text in enumerate(row_data):
             if j >= num_cols:
@@ -387,14 +474,24 @@ def add_styled_table(doc, data):
                 # Clear default paragraph and use add_rich_text for link support
                 cell.text = ''  # Clear
                 para = cell.paragraphs[0]
-                add_rich_text(para, cell_text, size=FONT_CONFIG['body_size'])
+                add_rich_text(para, cell_text, size=preset['font_size'])
             else:
                 cell.text = cell_text
 
             # Cell padding
             _set_cell_padding(cell)
-            # Thin borders
-            _set_cell_borders(cell)
+
+            # Horizontal rules only. Filled-header styles keep a rule on every row
+            # boundary; the borderless-header 三线表 style drops the top rule and
+            # uses a thicker rule under the header and at the table foot.
+            if preset['header_fill'] is None:
+                top = None
+                bottom = (preset['header_rule_width'] if i in (0, last_row)
+                          else preset['row_border_width'])
+            else:
+                top = preset['row_border_width']
+                bottom = preset['row_border_width']
+            _set_cell_borders(cell, top=top, bottom=bottom, color=preset['border_color'])
 
             # Style text
             for para in cell.paragraphs:
@@ -411,42 +508,42 @@ def add_styled_table(doc, data):
 
                 for run in para.runs:
                     if i == 0:  # Header row
-                        set_font(run, FONT_CONFIG['body_size'], bold=True,
-                                color=FONT_CONFIG['table_header_text'])
+                        set_font(run, preset['font_size'], bold=True,
+                                color=preset['header_text'])
                     else:
-                        # Detect positive/negative change colors
-                        change_color = _detect_change_color(cell_text)
-                        set_font(run, FONT_CONFIG['body_size'],
-                                color=change_color)
+                        set_font(run, preset['font_size'])
 
-            # Background colors
-            if i == 0:
-                # Header: dark blue
+            # Header fill only; data rows stay unpainted
+            if i == 0 and preset['header_fill']:
                 shading = parse_xml(
-                    f'<w:shd {nsdecls("w")} w:fill="{FONT_CONFIG["table_header_bg"]}" w:val="clear"/>'
-                )
-                cell._tc.get_or_add_tcPr().append(shading)
-            elif i % 2 == 0:
-                # Alternating rows: light gray
-                shading = parse_xml(
-                    f'<w:shd {nsdecls("w")} w:fill="{ALT_ROW_COLOR}" w:val="clear"/>'
+                    f'<w:shd {nsdecls("w")} w:fill="{preset["header_fill"]}" w:val="clear"/>'
                 )
                 cell._tc.get_or_add_tcPr().append(shading)
 
-    # Clear fixed cell widths so columns can be manually resized in Word
+    # 列宽按内容分配，写进 tblGrid 与每个单元格的 tcW。tblLayout 仍是 autofit，
+    # 在 Word 里照样可以手动拖拽。
+    widths = _column_widths(data, num_cols, _body_width_dxa(doc))
+
+    grid = table._tbl.find(qn('w:tblGrid'))
+    if grid is not None:
+        for grid_col, w in zip(grid.findall(qn('w:gridCol')), widths):
+            grid_col.set(qn('w:w'), str(w))
     for row in table.rows:
-        for cell in row.cells:
+        for j, cell in enumerate(row.cells):
             tcPr = cell._tc.get_or_add_tcPr()
             tcW = tcPr.find(qn('w:tcW'))
-            if tcW is not None:
-                tcW.set(qn('w:type'), 'auto')
-                tcW.set(qn('w:w'), '0')
+            if tcW is None:
+                tcW = OxmlElement('w:tcW')
+                tcPr.append(tcW)
+            tcW.set(qn('w:type'), 'dxa')
+            tcW.set(qn('w:w'), str(widths[j]))
 
     return table
 
 
 def parse_markdown(content):
     """Parse Markdown content into structured elements."""
+    content = strip_html_comments(content)
     lines = content.split('\n')
     elements = []
     i = 0
@@ -571,7 +668,7 @@ def parse_markdown(content):
     return elements
 
 
-def build_document(elements):
+def build_document(elements, table_style=None):
     """Build Word document from parsed elements."""
     doc = Document()
 
@@ -604,7 +701,7 @@ def build_document(elements):
                 set_font(run, size_map.get(word_level, FONT_CONFIG['body_size']), bold=True)
 
         elif elem_type == 'table':
-            add_styled_table(doc, elem[1])
+            add_styled_table(doc, elem[1], table_style)
             doc.add_paragraph()  # Space after table
 
         elif elem_type == 'paragraph':
@@ -655,8 +752,8 @@ def build_document(elements):
     return doc
 
 
-def convert_md_to_word(input_path, output_path=None):
-    """Main conversion function."""
+def convert_md_to_word(input_path, output_path=None, table_style=None):
+    """Main conversion function. `table_style` is a key of TABLE_STYLE_PRESETS."""
     input_path = Path(input_path)
 
     if not input_path.exists():
@@ -677,7 +774,7 @@ def convert_md_to_word(input_path, output_path=None):
 
     # Parse and build
     elements = parse_markdown(content)
-    doc = build_document(elements)
+    doc = build_document(elements, table_style)
 
     # Save
     doc.save(str(output_path))
@@ -694,11 +791,15 @@ Examples:
     python md_to_word.py --input report.md
     python md_to_word.py --input report.md --output /path/to/output.docx
     python md_to_word.py report.md  # shorthand
+    python md_to_word.py report.md --table-style user-research
         '''
     )
     parser.add_argument('input', nargs='?', help='Input Markdown file path')
     parser.add_argument('--input', '-i', dest='input_file', help='Input Markdown file path')
     parser.add_argument('--output', '-o', help='Output Word file path (default: same dir, .docx extension)')
+    parser.add_argument('--table-style', '-t', choices=sorted(TABLE_STYLE_PRESETS),
+                        default=TABLE_STYLE,
+                        help=f'Table style preset (default: {TABLE_STYLE})')
 
     args = parser.parse_args()
 
@@ -710,10 +811,11 @@ Examples:
         sys.exit(1)
 
     try:
-        output_path = convert_md_to_word(input_path, args.output)
+        output_path = convert_md_to_word(input_path, args.output, args.table_style)
         print(f"✅ Conversion complete!", flush=True)
         print(f"   Input:  {input_path}", flush=True)
         print(f"   Output: {output_path}", flush=True)
+        print(f"   Tables: {args.table_style}", flush=True)
         print(f"   Size:   {os.path.getsize(str(output_path)):,} bytes", flush=True)
     except Exception as e:
         print(f"❌ Error: {e}")

@@ -10,8 +10,6 @@ import re
 try:
     from docx import Document
     from docx.shared import Pt, Cm, RGBColor, Inches
-    from docx.enum.text import WD_ALIGN_PARAGRAPH
-    from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.oxml.ns import qn
 except ImportError:
     print("  [Error] python-docx not installed. Run: python -m pip install python-docx")
@@ -102,7 +100,8 @@ def _set_paragraph_spacing(paragraph):
     fmt.line_spacing = LINE_SPACING
 
 
-def markdown_to_docx(md_text: str, output_path: str) -> str:
+def markdown_to_docx(md_text: str, output_path: str,
+                     table_style: str = None) -> str:
     """
     Convert Markdown text to Word document.
     
@@ -184,7 +183,7 @@ def markdown_to_docx(md_text: str, output_path: str) -> str:
                 table_lines.append(lines[i].strip())
                 i += 1
             
-            _add_table(doc, table_lines)
+            _add_table(doc, table_lines, table_style)
             continue
         
         # --- Blockquote ---
@@ -233,70 +232,15 @@ def markdown_to_docx(md_text: str, output_path: str) -> str:
     return output_path
 
 
-def _add_table(doc, table_lines: list):
-    """Parse markdown table lines and add to document."""
-    if len(table_lines) < 2:
+def _add_table(doc, table_lines: list, table_style: str = None):
+    """Render a Markdown table with the shared table style presets from md_to_word."""
+    from md_to_word import parse_table, add_styled_table
+
+    data = parse_table(table_lines)
+    if not data:
         return
-    
-    # Parse header
-    headers = [c.strip() for c in table_lines[0].split("|") if c.strip()]
-    
-    # Skip separator line (|---|---|)
-    data_start = 1
-    if len(table_lines) > 1 and re.match(r'^[\|\s\-:]+$', table_lines[1]):
-        data_start = 2
-    
-    # Parse data rows
-    rows = []
-    for line in table_lines[data_start:]:
-        cells = [c.strip() for c in line.split("|") if c.strip()]
-        rows.append(cells)
-    
-    if not headers:
-        return
-    
-    # Create table
-    num_cols = len(headers)
-    table = doc.add_table(rows=1 + len(rows), cols=num_cols)
-    table.style = "Table Grid"
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    
-    # Fill header
-    for j, header in enumerate(headers):
-        if j < num_cols:
-            cell = table.rows[0].cells[j]
-            cell.text = ""
-            p = cell.paragraphs[0]
-            _add_formatted_text(p, header, bold=True, size=9,
-                              color=(255, 255, 255))
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            # Header background color
-            from docx.oxml.ns import nsdecls
-            from docx.oxml import parse_xml
-            shading = parse_xml(
-                f'<w:shd {nsdecls("w")} w:fill="1A365D" w:val="clear"/>'
-            )
-            cell._tc.get_or_add_tcPr().append(shading)
-    
-    # Fill data rows
-    for i, row in enumerate(rows):
-        for j, cell_text in enumerate(row):
-            if j < num_cols:
-                cell = table.rows[i + 1].cells[j]
-                cell.text = ""
-                p = cell.paragraphs[0]
-                _add_formatted_text(p, cell_text, size=9)
-                
-                # Alternating row color
-                if i % 2 == 0:
-                    from docx.oxml.ns import nsdecls
-                    from docx.oxml import parse_xml
-                    shading = parse_xml(
-                        f'<w:shd {nsdecls("w")} w:fill="F0F4F8" w:val="clear"/>'
-                    )
-                    cell._tc.get_or_add_tcPr().append(shading)
-    
-    # Add spacing after table
+
+    add_styled_table(doc, data, table_style)
     doc.add_paragraph()
 
 
@@ -308,6 +252,7 @@ def save_report(
     md_content: str,
     topic: str,
     output_dir: str = None,
+    table_style: str = None,
 ) -> dict:
     """
     Save report in both Markdown and Word formats.
@@ -334,7 +279,7 @@ def save_report(
     
     # Save Word
     docx_path = os.path.join(output_dir, f"{safe_name}_report.docx")
-    markdown_to_docx(md_content, docx_path)
+    markdown_to_docx(md_content, docx_path, table_style)
     
     return {
         "md_path": md_path,

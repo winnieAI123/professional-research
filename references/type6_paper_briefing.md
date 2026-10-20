@@ -1,5 +1,8 @@
 # Type 6: Academic Briefing — 一键脚本
 
+> **行文风格**：通用铁律见 `references/writing_rules.md`——每一章写之前必读，写完逐条自查；交付前跑 `python3 scripts/precheck_style.py report.md`（FAIL 项清零）。
+> 来源就地标注，完整 URL 清单写进同目录底稿 `{报告名}_sources.md`，交付稿不设文末来源章节。
+
 ## 🛑 执行方式
 
 **Agent 只需要运行一条命令：**

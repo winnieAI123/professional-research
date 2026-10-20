@@ -1,6 +1,6 @@
 ---
 name: professional-research
-description: Professional industry research system supporting 11 research types - product research, company research (including customer case studies), industry panorama (including retail channel formats), trend analysis, policy research, academic briefing, KOL weekly digest, financial data extraction, LLM leaderboard analysis, hot take event analysis, and multi-vendor horizontal insights. Generates standardized high-quality reports using template-driven workflows. Use this skill whenever the user asks about industry research, competitive analysis, company deep dives, trend forecasting, policy tracking, academic paper summaries, KOL opinions, tech leader weekly updates, market analysis, AI model rankings, leaderboard comparison, hot event opinions, or any structured research that requires data collection and report generation. Also triggers on requests mentioning "研究报告", "行业分析", "竞品分析", "公司研究", "趋势研判", "政策追踪", "论文简报", "KOL周报", "大佬推文", "科技领袖", "排行榜", "榜单分析", "模型对比", "arena", "leaderboard", "market research", "industry report", "热点速评", "事件分析", "hot take", "各方观点", "舆论分析", "客户案例研究", "横向洞见", "客户采用", or similar research-oriented phrases.
+description: 11 类结构化行业研究报告（产品/公司/行业/趋势/政策/论文/KOL/财报/榜单/热点/横向），模板驱动出机构级报告。当用户要求行业分析、竞品分析、公司深研、趋势研判、客户案例研究等时使用；各类型模板在正文，用时读对应类型。
 ---
 
 # Professional Research Skill
@@ -28,7 +28,7 @@ A template-driven, multi-source research framework that produces institutional-g
 
 > **Rule 3B: Search-First, Write-Second（搜索先于写作，事实禁止凭记忆生成）。**
 > 1. 每个章节在 Write 之前必须完成该章搜索 → 2-3 条最相关结果全文提取 → 数据点提取（含来源 URL 与数据日期）。禁止"先写再补搜"或"边写边编"。
-> 2. 报告中的每个核心事实（数字、日期、人名、产品参数、客户名、融资额、估值、市场份额）必须能在正文或文末「数据来源」找到对应出处。禁止用模型内部知识直接生成事实性内容；模型知识只允许用于分析框架、结构组织、行业背景常识（且需标注为判断而非事实）。
+> 2. 报告中的每个核心事实（数字、日期、人名、产品参数、客户名、融资额、估值、市场份额）必须能在正文的就地来源标注、或同目录底稿 `{报告名}_sources.md` 里找到对应出处。禁止用模型内部知识直接生成事实性内容；模型知识只允许用于分析框架、结构组织、行业背景常识（且需标注为判断而非事实）。
 > 3. 写不出处的事实 = 删除；关键字段搜不到走 Rule 3A（替代指标或披露边界句），禁止用"据我了解""众所周知""通常来说"等无据措辞兜底。
 > 4. 实时性：所有关键数据必须标注数据时点（YYYY年M月）；与研究报告日期差距过大（一般超过 6 个月）且涉及时效性强的数据（价格、估值、融资、业绩、份额）时必须补搜最新，或明确标注"该数据为 YYYY年M月口径"。
 > 5. 违规后果：Precheck 发现无来源事实 / 无据断言 / 数据时点缺失 → 返回 Phase 2 补搜，禁止直接转 Word。
@@ -48,10 +48,11 @@ A template-driven, multi-source research framework that produces institutional-g
 > from md_to_word import convert_md_to_word
 > convert_md_to_word("report.md", "report.docx")
 > ```
-> **Or use `save_report()` which calls the same conversion internally:**
+> **Or use `save_report()` which renders tables with the same style presets:**
 > ```python
 > from generate_report import save_report
-> save_report(md_content=report_text, topic="Topic_Name")
+> save_report(md_content=report_text, topic="Topic_Name")                       # 研究报告（默认 report 样式）
+> save_report(md_content=report_text, topic="Topic_Name", table_style="user-research")
 > ```
 >
 > ⛔ Do NOT write your own python-docx code. Do NOT use subprocess to call md_to_word.py. Just call the script directly or import the function.
@@ -63,13 +64,12 @@ A template-driven, multi-source research framework that produces institutional-g
 > 3. Re-run `md_to_word.py`
 > 4. Only if all retries fail: use `save_report()` from `generate_report.py` as final fallback
 
-> **Rule 6: LLM-generated report must have CLEAR VISUAL HIERARCHY.**
-> When generating chapter content via LLM:
-> - **子标题（MUST）**：每个 `## 章节标题` 下必须有 2-4 个 `###` 子标题划分内容块（如 `### 3.1 产品矩阵`、`### 3.2 技术架构`）。长章节（>2000字）还应使用 `####` 做更细分的块。**不要输出一大段没有子标题的纯文字墙。**
-> - **关键发现引用块（MUST）**：每章开头用 `>` 引用块写 1-2 句核心结论（如 `> 关键发现：公司 2025 年营收增长 47%，主要受 API 业务驱动`），让读者快速抓住本章要点。
-> - **有限加粗（ALLOWED）**：允许对关键数字和结论性判断使用 `**bold**`（如"营收达到 **12.8 亿元**"），但每段最多 1-2 处，禁止整行加粗，禁止滥用。
-> - **章节标题**：使用 `##` 格式（`md_to_word.py` 依赖此解析）。
-> - **中文编号**：章节使用中文编号（一、二、三），子标题可用阿拉伯数字（3.1、3.2）。
+> **Rule 6: 行文风格统一走 `references/writing_rules.md`（唯一真源）。**
+> 全部非财报类型共享同一套行文铁律。**每一章 Write 之前必读该文件，写完一章回头逐条自查。** 此处不再重复条文，只留三条最容易违反的：
+> - **首句即判断**：每章第一段第一句就是可直接抄进汇报的完整判断。**不写 `> 关键发现：…` 引用块**。
+> - **加粗节制**：每节最多 3 处，只给核心判断与关键数字。禁止整行加粗。
+> - **编号与子标题**：结论/核心判断章不编号，正文用「一、二、三」；章节用 `##`（`md_to_word.py` 依赖此解析），子标题用 `###`/`####`，且标题直接写结论。
+> 各 type reference 里的风格描述属于**加码条款**，与本文件冲突时以本文件为准。
 
 > **Rule 7: Agent 用自身能力撰写报告内容，不调用 LLM API 脚本生成文本。**
 > Type 1-4（产品 / 公司 / 行业 / 趋势）的报告内容生成方式：
@@ -90,12 +90,23 @@ A template-driven, multi-source research framework that produces institutional-g
 >
 > 原因：多章合并 = 共享 token 预算 = 每章内容被压缩 = 报告质量下降。1 章 1 次 Write 是硬性要求。
 
-> **Rule 9: 客户/采用类研究的通用写作纪律（状态标签、证据边界、已实现/预测分离、资料短注）。**
-> 适用于所有涉及客户案例、采用证据、厂商对比的报告（Type 2 客户案例子类型、Type 11 横向洞见，以及任何引用客户案例的章节）：
+> **Rule 9: 客户/采用类研究的加码纪律（状态标签、按场景归类、来源就近）。**
+> 适用于所有涉及客户案例、采用证据、厂商对比的报告（Type 2 客户案例子类型、Type 11 横向洞见，以及任何引用客户案例的章节）。通用证据纪律见 `references/writing_rules.md` 的 D5/D6；本类型额外要求：
 > 1. **状态标签**：每个客户/案例必须带短状态标签（快速上升/持续扩大/稳步上升/初期扩张/已上线/已迁入/新签待部署/测试中/分期上线/迁移中），证据不足不硬判。
-> 2. **证据边界**：写清每个数字能证明什么、不能证明什么（"不能写成从 X 迁入"、"匿名客户不能映射到具名"、"合并口径不能拆分"、"厂商测算未经客户复算不采用"）。
-> 3. **已实现 vs 目标/预测分离**：客户目标、厂商预测、协议规划单独列出，不混入已实现结果。
-> 4. **资料短注**：每个案例/章节末尾列一手来源（财报/逐字稿/官网/博客/X/Podcast），文末再给总口径说明。
+> 2. **按真实使用场景归类**：客户按他们在做什么归类，每类用一句话说明具体在做什么，不能只罗列公司名。核心客户表的"工作流与规模"固定写两条：第一条写具体场景、动作和效果；第二条写用户数、调用量、部署量或订单规模。
+> 3. **来源就近标注**：一手来源（财报/逐字稿/官网/博客/X/Podcast）写在相关句子旁。**不设"资料短注"节、不在每章末尾重复来源小节**，完整 URL 清单进同目录底稿 `{报告名}_sources.md`。
+
+> **Rule 10: 篇幅与表格纪律已并入 `references/writing_rules.md`。**
+> 原五条（否定性发现压缩、适合表格的用表格、结论自包含自陈不留痕、英文原话转中文叙述、不做外部参照系）现为该文件的 B3 / E1 / C2 / G1 / B10 条，**以该文件为准**。此处只补一条此前没有的硬要求：
+> **来源不单开一节。** 交付稿不设文末「数据来源／资料来源」章节，也不在每章末尾重复来源小节；来源就近标注（"据摩根士丹利 3Q26 CIO 调研""据公司 2025 年 11 月科技日披露"），完整 URL 清单写进同目录底稿 `{报告名}_sources.md`。
+
+> **Rule 11: 交付前必跑风格自检，规则不配门禁等于没有规则。**
+> ```bash
+> python3 scripts/precheck_style.py report.md
+> ```
+> FAIL 项必须修完才能转 Word；WARN 项人工确认。覆盖破折号、emoji、禁用句式、套话、过程话、裸占位、元信息头、文末来源章节、章节开头引用块、超长段落、加粗密度、整句英文引语。
+> **为什么必须机械检查**：文档里的规则不会自己生效。2026-09-18 表格样式事故就是只改了 SKILL.md 文字说明、没改渲染器，输出照旧。规则必须有可执行的交付门禁。
+> 财报报告不跑本脚本（来源集中在文末、术语密度高会大量误报），改用 `~/.claude/skills/earnings-precheck/check_report.py`。
 
 ## Core Mechanism
 
@@ -296,27 +307,22 @@ When user submits a research request, classify into one of 7 types using this de
 
 For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_XX.md`**（不要用 LLM 脚本生成）。每次撰写必须遵守以下写作风格指令：
 
-> **软件产品写作风格指令（Software 每章撰写必须遵守）：**
+> **软件产品加码条款（每章撰写必须遵守）：**
 >
-> 你是一位资深互联网产品分析师，擅长新产品拆解与增长策略研究。请以分析师视角撰写产品研究报告，遵守以下风格：
+> **通用行文铁律见 `references/writing_rules.md`，每章 Write 前必读，此处不重复。** 本类型额外要求：
 >
 > 1. **叙述分析为主，表格为辅**：模板中的表格是数据组织参考，不是必须填的空白表。每章先用 2-3 段分析性文字阐述核心洞察，再用表格呈现结构化数据。
-> 2. **子标题必须有**：每个章节下至少 2-3 个 `###` 子标题划分内容块。
-> 3. **关键发现开头**：每章第一段用 `>` 引用块写 1-2 句核心发现。
-> 4. **禁止扁平 bullet list**：如需列举，必须用加粗分类标题分组，每组前有说明性文字。
-> 5. **有限加粗**：关键数字和结论可加粗，每段最多 1-2 处。
-> 6. **可选框架模块按产品类型触发**：消费级流量产品（社交/游戏/内容/工具 App）用 Hook 模型（触发→行动→奖励→投入）或 AARRR 等框架组织分析；AI Agent / 生产力工具 / 企业级软件跳过框架模块，相关判断融入正文（粘性在动态数据、留存驱动在用户洞察、获客在营销投放），避免框架套话。
-> 7. **用户洞察要引原话**：App Store/社媒评论直接引用用户原话增强可信度。
-> 8. **商业模式要算账**：付费率 × ARPU × MAU = 营收估算，不要只列定价。
-> 9. **竞品对比要有洞察**：不要做功能对比表就完事，分析差异化定位和护城河。
-> 10. **禁止空洞措辞**：不要"前景广阔"、"潜力巨大"，所有判断有数据支撑。
-> 11. **自然引用来源**：如"据 QuestMobile 数据"、"App Store 用户评论显示"。
+> 2. **商业模式要算账**：付费率 × ARPU × MAU = 营收估算，不要只列定价。
+> 3. **竞品对比要有洞察**：不要做功能对比表就完事，分析差异化定位和护城河。
+> 4. **可选框架模块按产品类型触发**：消费级流量产品（社交/游戏/内容/工具 App）用 Hook 模型（触发→行动→奖励→投入）或 AARRR 等框架组织分析；AI Agent / 生产力工具 / 企业级软件跳过框架模块，相关判断融入正文（粘性在动态数据、留存驱动在用户洞察、获客在营销投放），避免框架套话。
+> 5. **用户原话转中文叙述**：App Store/社媒评论的用户原话要引，但不整句照抄英文。处理方式见 `references/writing_rules.md` G1。
+> 6. **企业 IT 支出与企业软件需求，先查 `references/cio_surveys/README.md`**：摩根士丹利季度 CIO 调研的资料库，含当期 IT 预算、软件增速、AI 采购与 token 经济、厂商份额意向的速查表与使用边界。引用按该文件规定的写法带上 Exhibit 编号。
 
 > **每章 1 次 Write，绝不合并。核心要点速览与最终判断最后写**，综合其余章节提炼。可选模块按产品类型触发（消费级流量产品必填，AI Agent / 生产力工具 / 企业级软件跳过）。
 
 **Phase 4: Assembly & Word Output (MANDATORY)**
 
-按模板顺序（核心要点速览 → 关键事件时间线 → 一 → 二 → 三 → 四 → 五 → 六 → 七 → 八 → 可选模块(如触发) → 数据来源与口径说明 → 附录）合并所有章节 →
+按模板顺序（核心要点速览 → 关键事件时间线 → 一 → 二 → 三 → 四 → 五 → 六 → 七 → 八 → 可选模块(如触发) → 附录）合并所有章节。来源就地标注，URL 清单写进 `{报告名}_sources.md` 底稿（不进交付稿）。
 调用 `save_report()` 输出 MD + Word。
 
 > 🛑 **This phase is NOT optional.** MUST produce both `.md` and `.docx`.
@@ -442,23 +448,17 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 - The specific chapter's template section (including the `<!-- 写作指引 -->` comments)
 - ALL data points you collected for that chapter（直接读，不需要打包给 LLM）
 - 反编造规则：缺数据时执行 Rule 3A；最终写具体调查结论、替代指标或披露边界，不用裸占位词，也不编造
-- 关键数据必须自然引用来源（如"据管理层在2025科技日披露"）。**所有 URL 和详细出处只写在报告最末尾的"数据来源"章节，不要在每章末尾写"### 数据来源"小节**
+- 关键数据就地标注来源（如"据管理层在2025科技日披露"）。**不写文末"数据来源"章节，也不在每章末尾写"### 数据来源"小节**；完整 URL 清单写进同目录底稿 `{报告名}_sources.md`
 
-> **金融公司写作风格指令（Finance 公司每章撰写必须遵守）：**
+> **金融公司加码条款（每章撰写必须遵守）：**
 >
-> 你是一位资深金融科技行业分析师。请以分析师视角撰写研究报告，遵守以下风格：
+> **通用行文铁律见 `references/writing_rules.md`，每章 Write 前必读，此处不重复。** 本类型额外要求：
 >
-> 1. **像分析师写报告，不是填表**：模板中的表格是数据组织的参考结构，但你的输出应该以**叙述性分析为主，表格为辅**。每个章节先用 2-3 段分析性文字阐述关键发现和判断，再用表格呈现结构化数据。纯表格堆砌 = 不合格。
-> 2. **合规与牌照要有深度**：不要简单罗列牌照清单。分析牌照布局的战略意图（为什么选这些地区？），合规成本对商业模式的影响，以及监管风险的具体传导路径。
-> 3. **商业模式要算账**：TPV -> Take Rate -> Revenue -> 成本结构 -> 盈利路径，形成完整的经济模型叙事，不要只列数字。
-> 4. **竞品对比要有洞察**：不要做功能对比表就完事，要分析差异化定位、目标客群区隔、护城河来源。
-> 5. **风险分析要具体**：每个风险要有触发条件 -> 影响路径 -> 量化影响估计 -> 缓解措施的完整逻辑链。
-> 6. **禁止空洞措辞**：不要用"具有较大发展潜力"、"市场前景广阔"。所有判断必须有数据支撑或逻辑推导。
-> 7. **自然引用来源**：关键数据在正文中自然注明（如"据 Crunchbase 数据"、"FCA 注册记录确认"），URL 集中在末尾 DATA SOURCES。
-> 8. **子标题必须有**：每个 `##` 章节下至少用 2-4 个 `###` 子标题划分内容块。不要输出一大段没有子标题的文字墙。
-> 9. **关键发现开头**：每章第一段用 `>` 引用块写 1-2 句核心结论（如 `> 关键发现：公司已获 FCA 和 MAS 双牌照，合规成本占运营支出约 15%`），让读者快速抓住要点。
-> 10. **有限加粗**：允许对关键数字和结论性判断加粗（如"TPV 达到 **28 亿美元**"），每段最多 1-2 处，禁止整行加粗。
-> 11. **禁止扁平 bullet list**：绝对不要输出一长串同级缩进的无分组列表。如果需要罗列信息，必须：(a) 用加粗分类标题分组（如 **B 端机构用户**、**C 端零售用户**、**开发者生态**），(b) 每组前用 1-2 句话说明这类用户的特征和战略意义，(c) 列表前后必须有分析性段落。一坨扁平 bullet = 不合格。
+> 1. **像分析师写报告，不是填表**：模板中的表格是数据组织的参考结构，输出以叙述性分析为主、表格为辅。每章先用 2-3 段分析性文字阐述关键发现和判断，再用表格呈现结构化数据。纯表格堆砌＝不合格。
+> 2. **合规与牌照要有深度**：不简单罗列牌照清单。分析牌照布局的战略意图（为什么选这些地区），合规成本对商业模式的影响，监管风险的具体传导路径。
+> 3. **商业模式要算账**：TPV → Take Rate → Revenue → 成本结构 → 盈利路径，形成完整的经济模型叙事，不只列数字。
+> 4. **竞品对比要有洞察**：不做功能对比表就完事，要分析差异化定位、目标客群区隔、护城河来源。
+> 5. **风险分析要具体**：每个风险要有触发条件 → 影响路径 → 量化影响估计 → 缓解措施的完整逻辑链。
 
 > **NEVER generate the entire report in one Write call.** Tech = 8 章（第五章「融资与估值信号」仅未上市公司触发，已上市不写），Finance = 12 章，每章一次 Write。
 
@@ -466,13 +466,20 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 
 **Phase 3.5: Precheck（转 Word 前必跑，不可省略）**
 
-> 章节拼接完成后、调用 `save_report()` 之前，按 `references/type2_company_research.md` 末尾的"交付前 Precheck"清单对完整 .md 跑一遍检查：每章末尾数据来源小节、占位符引用（"待查证"）、推测式推演（"这可能涉及"）、身份错配引用（未上市公司出现"财报电话会"）、套话、破折号"——"、关键数字跨章重复次数、融资轮次时序自洽、人物代词与职务核对。任一项不过 → 先修 .md 再进 Phase 4。
+> 章节拼接完成后、调用 `save_report()` 之前，先跑机器检查、再过人工清单：
+>
+> ```bash
+> python3 scripts/precheck_style.py report.md    # FAIL 项必须清零
+> ```
+>
+> 然后按 `references/type2_company_research.md` 末尾的"交付前 Precheck"人工清单逐条过：文末来源章节与每章末尾来源小节（均应不存在）、占位符引用（"待查证"）、推测式推演（"这可能涉及"）、身份错配引用（未上市公司出现"财报电话会"）、关键数字跨章重复次数、融资轮次时序自洽、人物代词与职务核对。任一项不过 → 先修 .md 再进 Phase 4。
 
 **Phase 4: Assembly & Word Output (MANDATORY — DO NOT SKIP)**
 
 按最终报告顺序合并所有章节：
-- Tech: [关键数据速览，仅上市] → 核心判断 → 一 → 二 → 三 → 四 → 五（融资与估值，仅未上市触发）→ 六 → 七 → 八 → 数据来源
-- Finance: 一 → 二 → … → 十二 → 数据来源
+- Tech: [关键数据速览，仅上市] → 核心判断 → 一 → 二 → 三 → 四 → 五（融资与估值，仅未上市触发）→ 六 → 七 → 八
+- Finance: 一 → 二 → … → 十二
+- 两者均**不设文末来源章节**；来源就地标注，URL 清单进 `{报告名}_sources.md` 底稿
 
 Call `save_report()` from `generate_report.py` for MD + Word.
 
@@ -550,15 +557,15 @@ For EACH chapter, **Agent 用 Write 工具单独撰写该章并写入 `chapter_X
 - 该章的模板 section（包含表格结构和占位符）
 - 该章收集到的所有数据（直接读，不需要打包给 LLM）
 - 反编造规则：缺数据时执行 Rule 3A；最终写具体调查结论、替代指标或披露边界，不用裸占位词，也不编造
-- 关键数据必须自然引用来源（如"据 Grand View Research 预测"），所有 URL 汇总到末尾数据来源部分
+- 关键数据就地标注来源（如"据 Grand View Research 预测"），URL 清单进 `{报告名}_sources.md` 底稿
 
 > **NEVER generate the entire report in one Write call.** One Write per chapter ensures each chapter gets full context.
 
-> **写作风格**：行业分析师视角，用数据说话，避免空洞描述。表格中的数据格式统一（如"$12.5B"、"23.4%"），避免使用 `**` 等 Markdown 格式符号。
+> **写作风格**：通用行文铁律见 `references/writing_rules.md`（每章 Write 前必读）。本类型额外要求：表格内数据格式统一（如"$12.5B"、"23.4%"）；加粗只用于核心判断与关键数字，不在表格单元格里加粗修饰。
 
 **Phase 4: Assembly & Word Output (MANDATORY — DO NOT SKIP)**
 
-1. 如果只有商业篇：按顺序（一 → 二 → 三 → 四 → 数据来源）合并
+1. 如果只有商业篇：按顺序（一 → 二 → 三 → 四）合并，不设文末来源章节
 2. 如果有商业 + 技术：先合并商业篇，用 `---` 分隔，再合并技术篇
 3. Call `save_report()` from `generate_report.py` for MD + Word
 
@@ -720,7 +727,7 @@ print(f'Saved {len(papers)} papers')
 - 读取该章的模板 section + 对应数据子集（Agent 自己读，不需要打包给 LLM）
 - 反编造规则：没有看衰派数据就写"本次数据中未发现明确看衰观点"，不要编造
 - **第二章（KOL 观点图谱）是最核心的章节**：每条观点必须有 `original_quote`（原文引用）、`source_url`、`author`。Agent 未读全文的文章，其观点不得出现在报告中
-- 写作风格：分析师视角，避免 `**bold**` 等 Markdown 格式
+- 写作风格：通用行文铁律见 `references/writing_rules.md`；本类型额外要求每篇论文首句给出结论式判断（接受了什么、推翻了什么），不写"本文提出了一种方法"这类摘要式开头
 
 > **NEVER generate the entire 8-chapter report in one Write call.** One Write per chapter.
 
@@ -857,11 +864,12 @@ cd "<SKILL_DIR>" && python scripts/collect_financial_deep.py --companies "公司
 **🛑 Executive Summary 与封面硬规则（用户最新裁决）**
 
 1. 封面元信息只保留一行：`**报告期**: FYXXXX QX ｜ YYYY年M月至M月`。禁止再放“数据来源”“报告生成日期”“分析师”等信息；详细来源统一放报告末尾。
-2. `财务快照` 使用200-300字流畅段落。Markdown 必须直接写 `**▌ 财务快照**` 与 `**▌ Transcript 核心叙事**`，Word 原样转换，保证 MD 与 DOCX 可见结构一致。禁止由转换器暗中补 `▌`，也禁止用 `<w:pBdr>`、形状或绘图对象模拟竖线。
+2. `财务关键指标` 使用200-300字流畅段落，数字前置、直接给判断，不铺垫行业背景。Markdown 必须直接写 `**▌ 财务关键指标**` 与 `**▌ Transcript 核心叙事**`，Word 原样转换，保证 MD 与 DOCX 可见结构一致。禁止由转换器暗中补 `▌`，也禁止用 `<w:pBdr>`、形状或绘图对象模拟竖线。
 3. `Transcript 核心叙事` 保持一个连贯段落，但必须使用 `（1）**信号标签**：具体解读；（2）...；（3）...。` 在段内分出三条主线；禁止写成 bullet list。
-4. 三条主线应覆盖管理层最想传达的战略叙事、量化或原话锚点，并在第（3）点纳入值得跟踪的风险或约束；不要重复财务快照。
-5. 报告末尾“数据来源”必须在 Markdown 中使用 `<div class="report-sources" style="font-size:0.78em; line-height:1.35; color:#888888;">...</div>`，禁止用 `>` blockquote；URL 使用灰色 HTML `<a>`。Word 统一渲染为 7.5pt 灰色小字、单倍行距、段后 0pt，禁止左边框、引用卡片和大字号蓝色 URL。若目标 Markdown 平台会剥离 inline HTML/CSS，必须明确说明平台限制，不能声称纯 Markdown 可以控制颜色和字号。
-6. Markdown 的 `---` 只作为结构标记，转 Word 时不得生成形状、横线对象或带边框段落，以避免 Mac Word 出现异常放大的灰色图形。
+4. 三条主线应覆盖管理层最想传达的战略叙事、量化或原话锚点，并在第（3）点纳入值得跟踪的风险或约束；不要重复财务关键指标。
+5. **正文零来源行**：正文（含每张表格下方、每条 Takeaway 下、每个列表后）一律不写 `> 来源：`、`> 数据来源：`、`> 注：`，全部集中到文末「数据来源与口径说明」一节，按「逐节来源 / 口径与限定说明 / 主要出处」三块写。口径、限定条件、测算说明同样放文末，不在每节重复。为什么重要：来源与口径块散在每个部分会把正文切成碎片，读者读不到连续的判断，也让同一份材料被反复罗列。
+6. 报告末尾「主要出处」必须在 Markdown 中使用 `<div class="report-sources" style="font-size:0.78em; line-height:1.35; color:#888888;">...</div>`，禁止用 `>` blockquote；URL 使用灰色 HTML `<a>`。Word 统一渲染为 7.5pt 灰色小字、单倍行距、段后 0pt，禁止左边框、引用卡片和大字号蓝色 URL。若目标 Markdown 平台会剥离 inline HTML/CSS，必须明确说明平台限制，不能声称纯 Markdown 可以控制颜色和字号。
+7. Markdown 的 `---` 只作为结构标记，转 Word 时不得生成形状、横线对象或带边框段落，以避免 Mac Word 出现异常放大的灰色图形。
 
 **🛑🛑🛑 核心原则：脚本先行，三阶段工作流 🛑🛑🛑**
 
@@ -1273,6 +1281,7 @@ Standardize collected data into uniform fields per type (defined in each referen
 - For numbers/statistics: do not use a fixed retry count as permission to stop. Follow Rule 3A until you find an authoritative fact, compute a derivable value, choose a decision-useful substitute, or establish a concrete disclosure boundary.
 - For policy documents: MUST find original text or authoritative source before citing
 - **ABSOLUTELY NO FABRICATION** of data, quotes, case studies, or sources
+- **风格门禁（Rule 11）**：`python3 scripts/precheck_style.py report.md`，FAIL 项必须清零。财报报告不跑本脚本，改用 `earnings-precheck/check_report.py`
 
 ### Step 7: Report Generation
 
@@ -1280,8 +1289,9 @@ Standardize collected data into uniform fields per type (defined in each referen
 
 每章独立一次 Write，写入 `chapter_XX.md`，最后拼接为完整报告。这种方式保证：
 - 逐章生成（一章一次 Write，避免 token 预算共享导致内容被压缩）
+- **每章 Write 前先读 `references/writing_rules.md`**（唯一真源，见 Rule 6），写完回头逐条自查
 - Agent 严格遵守反编造规则（缺数据就执行 Rule 3A，写具体调查结论、替代指标或披露边界，绝不编造或留裸占位词）
-- 每个数据点必须标注来源
+- 每个数据点就地标注来源，URL 清单进 `{报告名}_sources.md` 底稿
 - 缺失数据如实标注，不留 placeholder
 
 ⛔ **DO NOT generate reports by calling `run_report_gen.py` / `llm_client.py` / 临时 Python 脚本调 LLM API** —— Type 1-4 全部走 Agent 撰写。
@@ -1430,8 +1440,8 @@ python scripts/md_to_word.py --input {topic}_report.md --output {topic}_report.d
 | 标题1 | 宋体 (SimSun) | Arial | 16pt 加粗 |
 | 标题2 | 宋体 (SimSun) | Arial | 14pt 加粗 |
 | 标题3 | 宋体 (SimSun) | Arial | 12pt 加粗 |
-| 表格表头 | 宋体 (SimSun) | Arial | 11pt 加粗 白字 |
-| 表格内容 | 宋体 (SimSun) | Arial | 10pt |
+| 表格表头 | 宋体 (SimSun) | Arial | `report` 10pt 加粗深灰字 / `user-research` 11pt 加粗黑字 |
+| 表格内容 | 宋体 (SimSun) | Arial | `report` 10pt / `user-research` 11pt |
 
 #### python-docx 字体设置代码
 ```python
@@ -1458,9 +1468,21 @@ run.element.rPr.rFonts.set(qn('w:eastAsia'), '宋体')
 - `<br>` → 替换为换行符 `\n`
 
 #### 表格样式
-- 表头背景色：`#1B3A5C`（深蓝色）
-- 表头文字：白色加粗
-- 表格边框：`Table Grid` 样式
+朴素线表，由 `md_to_word.py --table-style` 控制，两套预设（不传参 = `report`）：
+
+- **`report`（默认，投资/行业/13F 研究报告）**：表头底纹 `#F2F2F2`、表头字 `#34495E` 加粗，表体无底色；横线 `#D9D9D9` 0.5pt，无竖线。参数取自 `13F管理人持仓变动与投资动因追踪_v5.docx` 实测。
+- **`user-research`（用户研究报告）**：表头无底纹、黑字加粗；表头下与表底 1.5pt 黑线、行间 0.5pt 黑线，无顶线、无竖线。参数取自 `Grok_Bot_社媒使用研究.docx` 实测。
+
+```bash
+python3 scripts/md_to_word.py report.md --output report.docx                    # 研究报告（默认）
+python3 scripts/md_to_word.py report.md --output report.docx -t user-research   # 用户研究报告
+```
+
+- ❌ 禁止深蓝表头（`#1B3A5C`）、白色表头文字、隔行底色（斑马纹）、四边全框
+- ❌ 禁止自动给涨跌数字上红绿色
+- 数字和短字段居中或右对齐，叙述字段左对齐，首列左对齐
+- 表格列宽保持 autofit，方便在 Word 里手动拖拽
+- 所有表格区块必须保持统一列顺序和表头对齐；能从其他表格引用的数字优先使用公式或保留来源字段，确保读者可以回溯。
 
 #### 禁止事项
 - ❌ 禁止在 Word 中保留任何 Markdown 语法符号（`**`、`*`、`` ` ``、`[]()`）

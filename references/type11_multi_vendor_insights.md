@@ -1,5 +1,8 @@
 # Type 11: Multi-Vendor Horizontal Insights Pipeline
 
+> **行文风格**：通用铁律见 `references/writing_rules.md`——每一章写之前必读，写完逐条自查；交付前跑 `python3 scripts/precheck_style.py report.md`（FAIL 项清零）。
+> 来源就地标注，完整 URL 清单写进同目录底稿 `{报告名}_sources.md`，交付稿不设文末来源章节。
+
 多主体横向洞见：以"N 家厂商/平台的具名客户采用证据"为原料，产出"谁在买、谁拍板、为什么选、价值如何"的横向洞见报告。
 
 ## 与相邻类型的边界
